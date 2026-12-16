@@ -6,11 +6,11 @@ on:
     inputs:
       runner:
         description: Image macOS
-        default: macos-latest
+        default: macos-15
 
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 60
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
