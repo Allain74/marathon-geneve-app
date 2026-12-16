@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vers Genève : messages et course en direct</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#141012;--card:#211a1d;--ink:#f6f1ec;--muted:#b9aca6;--red:#d0202f;--yellow:#f6c400;--line:#3a2e32}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(90deg,var(--yellow) 0 50%,var(--red) 50%);color:#141012;padding:28px 16px 22px}
+header div,main{max-width:860px;margin:0 auto}
+h1{font-size:clamp(32px,7vw,52px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:6px 0 0;font-weight:600}
+main{padding:20px 16px 60px;display:grid;gap:20px}
+section{background:var(--card);border-radius:18px;padding:20px}
+h2{margin:0 0 4px;font-size:24px;line-height:1.2}
+.muted{color:var(--muted);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.stats b{display:block;font-size:clamp(24px,6vw,36px);font-variant-numeric:tabular-nums;line-height:1.1}
+.stats span{color:var(--muted);font-size:13px}
+#map{height:340px;border-radius:12px;background:#2a2125}
+.live{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;margin-left:6px;vertical-align:middle}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,select,textarea{width:100%;font:16px Archivo,system-ui,sans-serif;background:#2c2327;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px}
+button{font:700 17px Archivo,system-ui,sans-serif;border:0;border-radius:12px;padding:14px 18px;min-height:48px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.primary{background:var(--red);color:#fff;width:100%;margin-top:18px}
+.rec{background:var(--yellow);color:#141012}
+.rec.on{background:var(--red);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+audio{width:100%;margin-top:10px}
+.msg{margin-top:12px;padding:12px;border-radius:10px;background:#2c2327}
+.msg.ok{background:#1f3a2b}.msg.err{background:#4a1f24}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><h1>Vers Genève</h1><p>Marathon de Genève · dimanche 9 mai 2027</p></div></header>
+<main>
+  <section id="live">
+    <h2>La course <span id="liveBadge" class="live" hidden>EN DIRECT</span></h2>
+    <p id="liveTitle" class="muted">Chargement…</p>
+    <div class="stats">
+      <div><b id="sDist">–</b><span>km</span></div>
+      <div><b id="sTime">–</b><span>temps</span></div>
+      <div><b id="sPace">–</b><span>allure /km</span></div>
+    </div>
+    <div id="map"></div>
+    <p id="liveUpdated" class="muted"></p>
+  </section>
+
+  <section id="send">
+    <h2>Laisser un message vocal</h2>
+    <p class="muted">Il sera joué dans ses écouteurs au kilomètre que tu choisis, par-dessus sa musique.</p>
+    <form id="form">
+      <label for="author">Ton prénom</label>
+      <input id="author" maxlength="60" required autocomplete="given-name">
+      <label for="km">Au kilomètre</label>
+      <select id="km" required></select>
+      <label>Ton message (90 secondes max)</label>
+      <div class="row">
+        <button type="button" id="recBtn" class="rec">● Enregistrer</button>
+        <span id="recTime" class="muted"></span>
+        <button type="button" id="fileBtn" class="ghost">Ou choisir un fichier</button>
+        <input type="file" id="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,.m4a,.mp3,.wav,.aac" hidden>
+      </div>
+      <audio id="preview" controls hidden></audio>
+      <label for="note">Petit mot (facultatif, visible par lui dans l'appli)</label>
+      <input id="note" maxlength="300">
+      <button type="submit" id="sendBtn" class="primary">Envoyer le message</button>
+      <div id="sendMsg" class="msg" hidden></div>
+    </form>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const cfg = window.VG_CONFIG || {};
+const base = (cfg.supabaseUrl || '').replace(/\/+$/, '');
+const key = cfg.supabaseKey || '';
+const $ = (id) => document.getElementById(id);
+function hdr(extra = {}) {
+  const h = { apikey: key, ...extra };
+  if (!key.startsWith('sb_')) h.Authorization = 'Bearer ' + key;
+  return h;
+}
+const configured = Boolean(base && key);
+
+// ---------- Suivi en direct ----------
+let map, line, dot;
+function fmtTime(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
+}
+function fmtPace(ms, m) {
+  if (m < 50) return '–';
+  const spk = ms / 1000 / (m / 1000);
+  return Math.floor(spk / 60) + ':' + String(Math.min(59, Math.round(spk % 60))).padStart(2, '0');
+}
+function initMap() {
+  if (map || !window.L) return;
+  map = L.map('map', { zoomControl: true, attributionControl: true }).setView([46.2044, 6.1432], 12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '© OpenStreetMap',
+  }).addTo(map);
+  line = L.polyline([], { color: '#f6c400', weight: 5 }).addTo(map);
+  dot = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#d0202f', fillOpacity: 1 });
+}
+let lastRunId = null, lastCount = 0;
+async function refreshLive() {
+  if (!configured) { $('liveTitle').textContent = 'Page pas encore configurée.'; return; }
+  try {
+    const runs = await fetch(base + '/rest/v1/runs?select=*&order=started_at.desc&limit=1', { headers: hdr() }).then((r) => r.json());
+    const run = runs[0];
+    if (!run) { $('liveTitle').textContent = 'Aucune course pour l’instant.'; return; }
+    const live = run.status === 'live';
+    $('liveBadge').hidden = !live;
+    $('liveTitle').textContent = (run.title || 'Course') + (live ? '' : ' · terminée');
+    const end = live ? Date.now() : Date.parse(run.ended_at || run.last_at || run.started_at);
+    const elapsed = end - Date.parse(run.started_at);
+    const dist = Number(run.distance_m) || 0;
+    $('sDist').textContent = (dist / 1000).toFixed(2);
+    $('sTime').textContent = fmtTime(elapsed);
+    $('sPace').textContent = fmtPace(elapsed, dist);
+    if (run.last_at) {
+      const ago = Math.round((Date.now() - Date.parse(run.last_at)) / 1000);
+      $('liveUpdated').textContent = 'Dernière position reçue ' + (ago < 60 ? 'il y a ' + ago + ' s' : 'à ' + new Date(run.last_at).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })) + '.';
+    }
+    initMap();
+    if (!map) return;
+    if (run.id !== lastRunId) { lastRunId = run.id; lastCount = 0; line.setLatLngs([]); }
+    const pts = await fetch(base + '/rest/v1/run_points?select=lat,lng&run_id=eq.' + encodeURIComponent(run.id) + '&order=t.asc&offset=' + lastCount + '&limit=1000', { headers: hdr() }).then((r) => r.json());
+    if (Array.isArray(pts) && pts.length) {
+      lastCount += pts.length;
+      pts.forEach((p) => line.addLatLng([p.lat, p.lng]));
+      const lastPt = pts[pts.length - 1];
+      dot.setLatLng([lastPt.lat, lastPt.lng]).addTo(map);
+      if (lastCount === pts.length) map.fitBounds(line.getBounds(), { padding: [30, 30], maxZoom: 16 });
+      else if (live) map.panTo([lastPt.lat, lastPt.lng]);
+    }
+  } catch (e) {
+    $('liveUpdated').textContent = 'Connexion impossible, nouvel essai dans 15 s.';
+  }
+}
+refreshLive();
+setInterval(refreshLive, 15000);
+
+// ---------- Message vocal ----------
+const kmSel = $('km');
+kmSel.innerHTML = '<option value="" disabled selected>Choisir…</option>' +
+  Array.from({ length: 42 }, (_, i) => i + 1).map((k) => `<option value="${k}">km ${k}</option>`).join('') +
+  '<option value="42.2">Arrivée (42,2 km)</option>';
+
+let blob = null, ext = 'wav', mime = 'audio/wav';
+let rec = null;
+const MAX_SEC = 90, OUT_RATE = 22050;
+
+function setPreview(b) {
+  blob = b;
+  const a = $('preview');
+  a.src = URL.createObjectURL(b);
+  a.hidden = false;
+}
+
+function encodeWav(chunks, inRate) {
+  let len = chunks.reduce((n, c) => n + c.length, 0);
+  const all = new Float32Array(len);
+  let o = 0; chunks.forEach((c) => { all.set(c, o); o += c.length; });
+  // Rééchantillonnage simple + normalisation pour bien passer par-dessus la musique.
+  const ratio = inRate / OUT_RATE, outLen = Math.floor(all.length / ratio);
+  const out = new Float32Array(outLen);
+  let peak = 0.0001;
+  for (let i = 0; i < outLen; i++) {
+    const s = Math.floor(i * ratio), e = Math.min(all.length, Math.floor((i + 1) * ratio));
+    let sum = 0; for (let j = s; j < e; j++) sum += all[j];
+    out[i] = sum / Math.max(1, e - s);
+    peak = Math.max(peak, Math.abs(out[i]));
+  }
+  const gain = Math.min(8, 0.9 / peak);
+  const buf = new ArrayBuffer(44 + outLen * 2), v = new DataView(buf);
+  const w = (p, s) => { for (let i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + outLen * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, OUT_RATE, true); v.setUint32(28, OUT_RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, outLen * 2, true);
+  for (let i = 0; i < outLen; i++) {
+    const x = Math.max(-1, Math.min(1, out[i] * gain));
+    v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+async function startRec() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    const chunks = [];
+    proc.onaudioprocess = (ev) => chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+    src.connect(proc); proc.connect(ctx.destination);
+    const t0 = Date.now();
+    const timer = setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      $('recTime').textContent = s + ' s / ' + MAX_SEC + ' s';
+      if (s >= MAX_SEC) stopRec();
+    }, 250);
+    rec = { stream, ctx, src, proc, chunks, timer };
+    $('recBtn').textContent = '■ Arrêter';
+    $('recBtn').classList.add('on');
+  } catch (e) {
+    showMsg('Micro inaccessible. Autorise le micro pour ce site, ou choisis un fichier audio.', true);
+  }
+}
+function stopRec() {
+  if (!rec) return;
+  const r = rec; rec = null;
+  clearInterval(r.timer);
+  r.proc.disconnect(); r.src.disconnect();
+  r.stream.getTracks().forEach((t) => t.stop());
+  const rate = r.ctx.sampleRate; r.ctx.close();
+  $('recBtn').textContent = '● Recommencer';
+  $('recBtn').classList.remove('on');
+  ext = 'wav'; mime = 'audio/wav';
+  setPreview(encodeWav(r.chunks, rate));
+}
+$('recBtn').addEventListener('click', () => (rec ? stopRec() : startRec()));
+$('fileBtn').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  const e = (f.name.split('.').pop() || '').toLowerCase();
+  const types = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav' };
+  if (!types[e]) { showMsg('Format non pris en charge : utilise un fichier .m4a, .mp3 ou .wav.', true); return; }
+  if (f.size > 10 * 1024 * 1024) { showMsg('Fichier trop lourd (10 Mo maximum).', true); return; }
+  ext = e === 'mp4' ? 'm4a' : e; mime = types[e];
+  setPreview(f);
+  $('recTime').textContent = f.name;
+});
+
+function showMsg(text, err) {
+  const m = $('sendMsg');
+  m.textContent = text; m.hidden = false;
+  m.className = 'msg ' + (err ? 'err' : 'ok');
+}
+
+$('form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (!configured) { showMsg('Page pas encore configurée.', true); return; }
+  if (rec) stopRec();
+  if (!blob) { showMsg('Enregistre un message ou choisis un fichier.', true); return; }
+  const author = $('author').value.trim(), km = Number(kmSel.value), note = $('note').value.trim();
+  if (!author || !kmSel.value) { showMsg('Indique ton prénom et le kilomètre.', true); return; }
+  const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Envoi…';
+  try {
+    const path = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.' + ext;
+    const up = await fetch(base + '/storage/v1/object/voices/' + path, {
+      method: 'POST', headers: hdr({ 'Content-Type': mime, 'x-upsert': 'false' }), body: blob,
+    });
+    if (!up.ok) throw new Error('fichier : ' + up.status);
+    const ins = await fetch(base + '/rest/v1/messages', {
+      method: 'POST',
+      headers: hdr({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+      body: JSON.stringify({ author, km, audio_path: path, note: note || null }),
+    });
+    if (!ins.ok) throw new Error('message : ' + ins.status);
+    showMsg('Merci ' + author + ' ! Ton message sera joué au ' + (km === 42.2 ? 'passage de l’arrivée' : 'km ' + km) + '.', false);
+    blob = null; $('preview').hidden = true; $('recTime').textContent = ''; $('note').value = '';
+    $('recBtn').textContent = '● Enregistrer';
+  } catch (e) {
+    showMsg('L’envoi a échoué (' + e.message + '). Réessaie dans un instant.', true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Envoyer le message';
+  }
+});
+}
+</script>
+</body>
+</html>

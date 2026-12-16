@@ -1,25 +1,46 @@
 {
   "expo": {
-    "name": "marathon-geneve-app",
-    "slug": "marathon-geneve-app",
-    "version": "1.0.0",
+    "name": "Vers Genève",
+    "slug": "vers-geneve",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "ch.allain.versgeneve",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "UIBackgroundModes": ["location", "audio"],
+        "NSLocationWhenInUseUsageDescription": "Vers Genève mesure la distance de ta course pour jouer les messages au bon kilomètre.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Vers Genève suit ta course écran verrouillé pour jouer les messages au bon kilomètre et partager ta position en direct.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "ch.allain.versgeneve",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0f1720",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+      }
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "isIosBackgroundLocationEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "Vers Genève suit ta course écran verrouillé pour jouer les messages au bon kilomètre et partager ta position en direct."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "enableBackgroundPlayback": true
+        }
+      ]
+    ]
   }
 }

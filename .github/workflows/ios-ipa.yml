@@ -1,0 +1,56 @@
+name: Appli iPhone (.ipa à installer avec Sideloadly)
+
+# Lancé à la main (onglet Actions > Run workflow) : les minutes macOS sont comptées.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      EXPO_PUBLIC_OWNER_KEY: ${{ secrets.OWNER_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Générer le projet iOS
+        run: npx expo prebuild -p ios --clean
+
+      - name: Compiler sans signature
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/VersGeneve.xcworkspace \
+            -scheme VersGeneve \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 200
+
+      - name: Emballer le .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/VersGeneve.app Payload/
+          zip -qry VersGeneve.ipa Payload
+          ls -lh VersGeneve.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VersGeneve-ipa
+          path: VersGeneve.ipa
+          retention-days: 30
