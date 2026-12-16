@@ -80,7 +80,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;margin-bottom
       <input id="author" maxlength="60" required autocomplete="given-name">
       <fieldset id="targetSet">
         <legend>Pour quelle course ?</legend>
-        <label class="opt"><input type="radio" name="target" value="training" required> Sa prochaine sortie d'entraînement</label>
+        <label class="opt"><input type="radio" name="target" value="training" required> Sa sortie en cours ou la prochaine</label>
         <label class="opt"><input type="radio" name="target" value="marathon" required> Le marathon, dimanche 9 mai</label>
       </fieldset>
       <label for="km">Au kilomètre</label>
@@ -341,7 +341,7 @@ $('form').addEventListener('submit', async (ev) => {
       body: JSON.stringify({ author, km, target, audio_path: path, note: note || null }),
     });
     if (!ins.ok) throw new Error('message : ' + ins.status);
-    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'marathon' ? 'pendant le marathon, ' : 'pendant sa prochaine sortie, ') + (km === 42.2 ? 'au passage de l’arrivée' : 'au km ' + km) + '.', false);
+    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'marathon' ? 'pendant le marathon, ' : 'pendant sa sortie (tout de suite s’il court et a dépassé ce km), ') + (km === 42.2 ? 'au passage de l’arrivée' : 'au km ' + km) + '.', false);
     blob = null; $('preview').hidden = true; $('recTime').textContent = ''; $('note').value = '';
     $('recBtn').textContent = '● Enregistrer';
   } catch (e) {

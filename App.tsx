@@ -16,7 +16,7 @@ import { Config, defaultConfig, isConfigured, loadConfig, saveConfig } from './s
 import { formatDuration, formatPace } from './src/geo';
 import { startRun, stopRun } from './src/locationTask';
 import { getRun, RunState, emptyRun, subscribeRun, triggerDistanceM } from './src/runState';
-import { enqueue, getLocalVoices, getTrainingPlayed, LocalVoice, resetTrainingPlayed, syncVoices, voicesFor } from './src/voices';
+import { enqueue, getLocalVoices, getTrainingPlayed, LocalVoice, resetTrainingPlayed, subscribeVoices, syncVoices, voicesFor } from './src/voices';
 
 type Tab = 'course' | 'messages' | 'reglages';
 
@@ -37,10 +37,19 @@ export default function App() {
   const [voices, setVoices] = useState<LocalVoice[]>([]);
 
   useEffect(() => {
-    void loadConfig().then(setConfig);
+    void loadConfig().then((c) => {
+      setConfig(c);
+      // Récupération automatique à l'ouverture de l'appli.
+      if (isConfigured(c)) void syncVoices(c).catch(() => undefined);
+    });
     void getRun().then(setRunState);
     void getLocalVoices().then(setVoices);
-    return subscribeRun(setRunState);
+    const offVoices = subscribeVoices(setVoices);
+    const offRun = subscribeRun(setRunState);
+    return () => {
+      offVoices();
+      offRun();
+    };
   }, []);
 
   return (
@@ -251,9 +260,12 @@ function MessagesScreen({
 
   return (
     <View>
-      <Button label={syncing ? 'Téléchargement…' : 'Télécharger les messages'} onPress={sync} disabled={syncing || run.active} />
+      <Button label={syncing ? 'Téléchargement…' : 'Télécharger les messages'} onPress={sync} disabled={syncing} />
       {!!status && <Text style={styles.hint}>{status}</Text>}
-      <Text style={styles.hint}>Fais-le avant chaque sortie, avec du réseau. Les messages restent ensuite sur le téléphone.</Text>
+      <Text style={styles.hint}>
+        Automatique à l'ouverture, au départ et toutes les 2 min pendant la course. Un message arrivé pendant la course
+        pour un km déjà passé est joué tout de suite.
+      </Text>
       <Pressable
         onPress={async () => {
           await resetTrainingPlayed();

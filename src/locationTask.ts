@@ -4,7 +4,7 @@ import { createRun, finishRun, Goal, pushLive } from './api';
 import { loadConfig, isConfigured } from './config';
 import { step } from './geo';
 import { emptyRun, getRun, RunState, setRun, triggerDistanceM } from './runState';
-import { addTrainingPlayed, configureAudio, enqueue, getLocalVoices, getTrainingPlayed, Target, voicesFor } from './voices';
+import { addTrainingPlayed, configureAudio, enqueue, getLocalVoices, getTrainingPlayed, syncVoices, Target, voicesFor } from './voices';
 
 /**
  * Tâche GPS en arrière-plan. Elle doit être définie au chargement de l'appli
@@ -12,6 +12,10 @@ import { addTrainingPlayed, configureAudio, enqueue, getLocalVoices, getTraining
  */
 export const LOCATION_TASK = 'vers-geneve-gps';
 const LIVE_PUSH_EVERY_MS = 20_000;
+/** Pendant la course, nouveaux messages récupérés toutes les 2 min (s'il y a du réseau). */
+const SYNC_EVERY_MS = 120_000;
+let lastSyncAt = 0;
+let syncing = false;
 
 let pushing = false;
 
@@ -44,6 +48,32 @@ async function processLocations(locations: Location.LocationObject[]): Promise<v
   s = await triggerVoices(s);
   await setRun(s);
   void pushLiveIfDue();
+  void syncDuringRun();
+}
+
+/**
+ * Récupère les messages déposés pendant la course. Un message dont le km est déjà passé
+ * est joué tout de suite : les proches peuvent encourager en direct.
+ */
+async function syncDuringRun(): Promise<void> {
+  if (syncing || Date.now() - lastSyncAt < SYNC_EVERY_MS) return;
+  const c = await loadConfig();
+  if (!isConfigured(c)) return;
+  syncing = true;
+  lastSyncAt = Date.now();
+  try {
+    const { voices } = await syncVoices(c);
+    const latest = await getRun();
+    if (!latest.active) return;
+    const fresh = voicesFor(voices, latest.target, await getTrainingPlayed())
+      .map((v) => v.id)
+      .filter((id) => !latest.voiceIds.includes(id));
+    if (fresh.length) await setRun({ ...latest, voiceIds: [...latest.voiceIds, ...fresh] });
+  } catch {
+    // pas de réseau : on réessaiera
+  } finally {
+    syncing = false;
+  }
 }
 
 async function triggerVoices(s: RunState): Promise<RunState> {
@@ -92,6 +122,11 @@ export async function startRun(title: string, testMultiplier: number, target: Ta
   await configureAudio();
 
   const c = await loadConfig();
+  if (isConfigured(c)) {
+    // Dernière récupération des messages avant le départ (10 s max, sinon on part avec ce qu'on a).
+    await Promise.race([syncVoices(c).catch(() => null), new Promise((r) => setTimeout(r, 10_000))]);
+    lastSyncAt = Date.now();
+  }
   let runId: string | null = null;
   if (isConfigured(c)) {
     try {

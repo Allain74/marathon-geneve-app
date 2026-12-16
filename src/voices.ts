@@ -10,6 +10,12 @@ export type LocalVoice = { id: string; author: string; km: number; note: string 
 
 const KEY = 'voices.v1';
 
+const voiceListeners = new Set<(v: LocalVoice[]) => void>();
+export function subscribeVoices(l: (v: LocalVoice[]) => void): () => void {
+  voiceListeners.add(l);
+  return () => voiceListeners.delete(l);
+}
+
 function voicesDir(): Directory {
   const dir = new Directory(Paths.document, 'voices');
   dir.create({ idempotent: true, intermediates: true });
@@ -66,6 +72,7 @@ export async function syncVoices(c: Config): Promise<{ voices: LocalVoice[]; fai
   }
   out.sort((a, b) => a.km - b.km);
   await AsyncStorage.setItem(KEY, JSON.stringify(out));
+  voiceListeners.forEach((l) => l(out));
   return { voices: out, failed };
 }
 
