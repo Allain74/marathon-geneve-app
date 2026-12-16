@@ -77,22 +77,36 @@ export async function syncVoices(c: Config): Promise<{ voices: LocalVoice[]; fai
 }
 
 /**
- * Mode audio : lecture même écran verrouillé et en mode silencieux,
- * en baissant (et non en coupant) la musique des autres applis.
- * La session audio est relâchée à la fin de chaque message, ce qui remonte la musique.
+ * Mode audio : lecture même écran verrouillé et en mode silencieux.
+ * La session audio est relâchée à la fin de chaque message, ce qui relance ou remonte la musique.
  */
+export type OtherAudio = 'pause' | 'duck';
+const OTHER_AUDIO_KEY = 'other-audio.v1';
+
+/** Que faire de la musique ou du podcast pendant un message : pause (par défaut) ou volume baissé. */
+export async function getOtherAudio(): Promise<OtherAudio> {
+  return (await AsyncStorage.getItem(OTHER_AUDIO_KEY)) === 'duck' ? 'duck' : 'pause';
+}
+
+export async function setOtherAudio(mode: OtherAudio): Promise<void> {
+  await AsyncStorage.setItem(OTHER_AUDIO_KEY, mode);
+}
+
 export async function configureAudio(): Promise<void> {
+  // 'doNotMix' interrompt l'autre appli ; à la fin du message la session est relâchée
+  // en prévenant les autres applis, qui reprennent la lecture.
+  const mode = await getOtherAudio();
   await setAudioModeAsync({
     playsInSilentMode: true,
     shouldPlayInBackground: true,
-    interruptionMode: 'duckOthers',
+    interruptionMode: mode === 'duck' ? 'duckOthers' : 'doNotMix',
     allowsRecording: false,
   });
 }
 
 const queue: LocalVoice[] = [];
 let current: AudioPlayer | null = null;
-const GAP_MS = 1500;
+const GAP_MS = 800;
 const MAX_MESSAGE_MS = 4 * 60 * 1000;
 
 export function enqueue(voices: LocalVoice[]): void {

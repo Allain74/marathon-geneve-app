@@ -16,7 +16,7 @@ import { Config, defaultConfig, isConfigured, loadConfig, saveConfig } from './s
 import { formatDuration, formatPace } from './src/geo';
 import { startRun, stopRun } from './src/locationTask';
 import { getRun, RunState, emptyRun, subscribeRun, triggerDistanceM } from './src/runState';
-import { enqueue, getLocalVoices, getTrainingPlayed, LocalVoice, resetTrainingPlayed, subscribeVoices, syncVoices, voicesFor } from './src/voices';
+import { enqueue, getLocalVoices, getOtherAudio, OtherAudio, setOtherAudio, getTrainingPlayed, LocalVoice, resetTrainingPlayed, subscribeVoices, syncVoices, voicesFor } from './src/voices';
 
 type Tab = 'course' | 'messages' | 'reglages';
 
@@ -295,6 +295,15 @@ function MessagesScreen({
 
 function SettingsScreen({ config, onSave }: { config: Config; onSave: (c: Config) => void }) {
   const [draft, setDraft] = useState(config);
+  const [other, setOther] = useState<OtherAudio>('pause');
+  useEffect(() => {
+    void getOtherAudio().then(setOther);
+  }, []);
+  const toggleOther = async (pause: boolean) => {
+    const m: OtherAudio = pause ? 'pause' : 'duck';
+    setOther(m);
+    await setOtherAudio(m);
+  };
   useEffect(() => setDraft(config), [config]);
   const save = async () => {
     const clean = {
@@ -308,6 +317,17 @@ function SettingsScreen({ config, onSave }: { config: Config; onSave: (c: Config
   };
   return (
     <View>
+      <View style={[styles.card, styles.row]}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.text}>Mettre en pause pendant un message</Text>
+          <Text style={styles.muted}>
+            {other === 'pause'
+              ? 'Podcast ou musique en pause, puis relancé à la fin du message.'
+              : 'Musique continue, volume baissé pendant le message.'}
+          </Text>
+        </View>
+        <Switch value={other === 'pause'} onValueChange={toggleOther} />
+      </View>
       <Field label="URL Supabase" value={draft.supabaseUrl} onChange={(supabaseUrl) => setDraft({ ...draft, supabaseUrl })} />
       <Field label="Clé publique Supabase" value={draft.supabaseKey} onChange={(supabaseKey) => setDraft({ ...draft, supabaseKey })} />
       <Field label="Clé coureur" value={draft.ownerKey} onChange={(ownerKey) => setDraft({ ...draft, ownerKey })} secure />
