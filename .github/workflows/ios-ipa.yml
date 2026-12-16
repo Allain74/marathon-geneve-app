@@ -44,7 +44,9 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | tail -n 200
+            build > xcodebuild.log 2>&1 || {
+              echo "::group::Erreurs"; grep -nE "error:|\[ExpoModulesJSI\]|failed|Error" xcodebuild.log | grep -v "^.*export " | tail -n 150; echo "::endgroup::"; exit 1; }
+          tail -n 20 xcodebuild.log
 
       - name: Emballer le .ipa
         run: |
@@ -52,6 +54,13 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/VersGeneve.app Payload/
           zip -qry VersGeneve.ipa Payload
           ls -lh VersGeneve.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:
