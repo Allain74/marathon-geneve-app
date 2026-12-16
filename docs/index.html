@@ -37,6 +37,9 @@ audio{width:100%;margin-top:10px}
 .msg{margin-top:12px;padding:12px;border-radius:10px;background:#2c2327}
 .msg.ok{background:#1f3a2b}.msg.err{background:#4a1f24}
 [hidden]{display:none!important}
+.tabs{display:flex;max-width:860px;margin:0 auto;padding:16px 16px 0;gap:8px}
+.tabs a{flex:1;text-align:center;padding:12px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;min-height:44px}
+.tabs a[aria-selected=true]{background:var(--yellow);color:#141012}
 h3{font-size:18px;margin:18px 0 8px}
 .g{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
 .bar{height:12px;background:#3a2e32;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow)}
@@ -50,9 +53,17 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;margin-bottom
 </head>
 <body>
 <header><div><h1>Vers Genève</h1><p>Marathon de Genève · dimanche 9 mai 2027</p></div></header>
+<nav class="tabs" role="tablist">
+  <a href="#entrainement" id="tabTrain" role="tab">Entraînement</a>
+  <a href="#marathon" id="tabRace" role="tab">Marathon</a>
+</nav>
 <main>
+  <section id="countdown" hidden>
+    <h2 id="cdTitle"></h2>
+    <p class="muted">Départ dimanche 9 mai 2027 à 9h00. Le jour J, sa course apparaîtra ici en direct.</p>
+  </section>
   <section id="live">
-    <h2>La course <span id="liveBadge" class="live" hidden>EN DIRECT</span></h2>
+    <h2>Suivi <span id="liveBadge" class="live" hidden>EN DIRECT</span></h2>
     <p id="liveTitle" class="muted">Chargement…</p>
     <div class="stats">
       <div><b id="sDist">–</b><span>km</span></div>
@@ -74,15 +85,10 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;margin-bottom
 
   <section id="send">
     <h2>Laisser un message vocal</h2>
-    <p class="muted">Il sera joué dans ses écouteurs au kilomètre que tu choisis, par-dessus sa musique.</p>
+    <p class="muted" id="sendIntro"></p>
     <form id="form">
       <label for="author">Ton prénom</label>
       <input id="author" maxlength="60" required autocomplete="given-name">
-      <fieldset id="targetSet">
-        <legend>Pour quelle course ?</legend>
-        <label class="opt"><input type="radio" name="target" value="training" required> Sa sortie en cours ou la prochaine</label>
-        <label class="opt"><input type="radio" name="target" value="marathon" required> Le marathon, dimanche 9 mai</label>
-      </fieldset>
       <label for="km">Au kilomètre</label>
       <select id="km" required></select>
       <label>Ton message (90 secondes max)</label>
@@ -137,12 +143,38 @@ function initMap() {
   dot = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#d0202f', fillOpacity: 1 });
 }
 let lastRunId = null, lastCount = 0, allPts = [];
+const RACE_TITLE = 'Marathon de Genève';
+let tab = 'entrainement';
+function resetLive() {
+  lastRunId = null; lastCount = 0; allPts = [];
+  if (line) line.setLatLngs([]);
+  if (dot && map) dot.remove();
+  ['sDist', 'sTime', 'sPace'].forEach((id) => ($(id).textContent = '–'));
+  $('liveBadge').hidden = true; $('goal').hidden = true; $('splitsBox').hidden = true; $('liveUpdated').textContent = '';
+}
+function showTab() {
+  tab = location.hash === '#marathon' ? 'marathon' : 'entrainement';
+  $('tabTrain').setAttribute('aria-selected', tab === 'entrainement');
+  $('tabRace').setAttribute('aria-selected', tab === 'marathon');
+  $('sendIntro').textContent = tab === 'marathon'
+    ? 'Il sera joué dans ses écouteurs pendant le marathon, au kilomètre que tu choisis, par-dessus sa musique.'
+    : 'Il sera joué pendant sa sortie en cours (tout de suite s’il a déjà passé ce km) ou la prochaine.';
+  const days = Math.ceil((new Date(2027, 4, 9, 9) - new Date()) / 86400000);
+  $('countdown').hidden = tab !== 'marathon';
+  $('cdTitle').textContent = days > 0 ? 'J-' + days + ' avant le marathon' : 'C’est le jour J !';
+  $('live').hidden = false;
+  resetLive();
+  refreshLive().then(() => { if (map) map.invalidateSize(); });
+}
+window.addEventListener('hashchange', showTab);
 async function refreshLive() {
   if (!configured) { $('liveTitle').textContent = 'Page pas encore configurée.'; return; }
   try {
-    const runs = await fetch(base + '/rest/v1/runs?select=*&order=started_at.desc&limit=1', { headers: hdr() }).then((r) => r.json());
+    const filter = tab === 'marathon' ? 'title=eq.' : 'title=neq.';
+    const runs = await fetch(base + '/rest/v1/runs?select=*&' + filter + encodeURIComponent(RACE_TITLE) + '&order=started_at.desc&limit=1', { headers: hdr() }).then((r) => r.json());
     const run = runs[0];
-    if (!run) { $('liveTitle').textContent = 'Aucune course pour l’instant.'; return; }
+    $('live').hidden = !run && tab === 'marathon';
+    if (!run) { $('liveTitle').textContent = 'Aucune sortie pour l’instant.'; resetLive(); return; }
     const live = run.status === 'live';
     runStartT = Date.parse(run.started_at);
     $('liveBadge').hidden = !live;
@@ -218,7 +250,7 @@ function renderSplits() {
   $('splits').innerHTML = secs.map((v, i) => `<div class="sp"><span>km ${i + 1}</span><div class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div><b>${fmtP(v)}</b></div>`).join('');
 }
 let runStartT = 0;
-refreshLive();
+showTab();
 setInterval(refreshLive, 15000);
 
 // ---------- Message vocal ----------
@@ -326,8 +358,8 @@ $('form').addEventListener('submit', async (ev) => {
   if (rec) stopRec();
   if (!blob) { showMsg('Enregistre un message ou choisis un fichier.', true); return; }
   const author = $('author').value.trim(), km = Number(kmSel.value), note = $('note').value.trim();
-  const target = (document.querySelector('input[name=target]:checked') || {}).value;
-  if (!author || !kmSel.value || !target) { showMsg('Indique ton prénom, la course et le kilomètre.', true); return; }
+  const target = tab === 'marathon' ? 'marathon' : 'training';
+  if (!author || !kmSel.value) { showMsg('Indique ton prénom et le kilomètre.', true); return; }
   const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Envoi…';
   try {
     const path = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.' + ext;
