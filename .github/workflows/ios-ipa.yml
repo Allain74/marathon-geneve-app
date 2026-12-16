@@ -3,10 +3,14 @@ name: Appli iPhone (.ipa à installer avec Sideloadly)
 # Lancé à la main (onglet Actions > Run workflow) : les minutes macOS sont comptées.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Image macOS
+        default: macos-latest
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 60
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
