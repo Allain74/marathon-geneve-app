@@ -37,6 +37,15 @@ audio{width:100%;margin-top:10px}
 .msg{margin-top:12px;padding:12px;border-radius:10px;background:#2c2327}
 .msg.ok{background:#1f3a2b}.msg.err{background:#4a1f24}
 [hidden]{display:none!important}
+h3{font-size:18px;margin:18px 0 8px}
+.g{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
+.bar{height:12px;background:#3a2e32;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow)}
+.g b{font-variant-numeric:tabular-nums}.ahead{color:#6fdc9c}.behind{color:#ff8a80}
+.sp{display:grid;grid-template-columns:4em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:4px 0;font-variant-numeric:tabular-nums}
+.sp .bar i{background:var(--red)}
+#map{margin-top:16px}
+fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;margin-bottom:6px}
+.opt{display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;min-height:44px;background:#2c2327;border-radius:10px;padding:0 12px}.opt input{width:auto;accent-color:var(--yellow)}
 </style>
 </head>
 <body>
@@ -50,7 +59,16 @@ audio{width:100%;margin-top:10px}
       <div><b id="sTime">–</b><span>temps</span></div>
       <div><b id="sPace">–</b><span>allure /km</span></div>
     </div>
+    <div id="goal" hidden>
+      <h3>Objectif et réalisé</h3>
+      <p id="gNote" class="muted"></p>
+      <div id="gRows"></div>
+    </div>
     <div id="map"></div>
+    <div id="splitsBox" hidden>
+      <h3>Kilomètre par kilomètre</h3>
+      <div id="splits"></div>
+    </div>
     <p id="liveUpdated" class="muted"></p>
   </section>
 
@@ -60,6 +78,11 @@ audio{width:100%;margin-top:10px}
     <form id="form">
       <label for="author">Ton prénom</label>
       <input id="author" maxlength="60" required autocomplete="given-name">
+      <fieldset id="targetSet">
+        <legend>Pour quelle course ?</legend>
+        <label class="opt"><input type="radio" name="target" value="training" required> Sa prochaine sortie d'entraînement</label>
+        <label class="opt"><input type="radio" name="target" value="marathon" required> Le marathon, dimanche 9 mai</label>
+      </fieldset>
       <label for="km">Au kilomètre</label>
       <select id="km" required></select>
       <label>Ton message (90 secondes max)</label>
@@ -113,7 +136,7 @@ function initMap() {
   line = L.polyline([], { color: '#f6c400', weight: 5 }).addTo(map);
   dot = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#d0202f', fillOpacity: 1 });
 }
-let lastRunId = null, lastCount = 0;
+let lastRunId = null, lastCount = 0, allPts = [];
 async function refreshLive() {
   if (!configured) { $('liveTitle').textContent = 'Page pas encore configurée.'; return; }
   try {
@@ -121,6 +144,7 @@ async function refreshLive() {
     const run = runs[0];
     if (!run) { $('liveTitle').textContent = 'Aucune course pour l’instant.'; return; }
     const live = run.status === 'live';
+    runStartT = Date.parse(run.started_at);
     $('liveBadge').hidden = !live;
     $('liveTitle').textContent = (run.title || 'Course') + (live ? '' : ' · terminée');
     const end = live ? Date.now() : Date.parse(run.ended_at || run.last_at || run.started_at);
@@ -133,12 +157,15 @@ async function refreshLive() {
       const ago = Math.round((Date.now() - Date.parse(run.last_at)) / 1000);
       $('liveUpdated').textContent = 'Dernière position reçue ' + (ago < 60 ? 'il y a ' + ago + ' s' : 'à ' + new Date(run.last_at).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })) + '.';
     }
+    renderGoal(run, dist, elapsed);
     initMap();
     if (!map) return;
-    if (run.id !== lastRunId) { lastRunId = run.id; lastCount = 0; line.setLatLngs([]); }
-    const pts = await fetch(base + '/rest/v1/run_points?select=lat,lng&run_id=eq.' + encodeURIComponent(run.id) + '&order=t.asc&offset=' + lastCount + '&limit=1000', { headers: hdr() }).then((r) => r.json());
+    if (run.id !== lastRunId) { lastRunId = run.id; lastCount = 0; allPts = []; line.setLatLngs([]); }
+    const pts = await fetch(base + '/rest/v1/run_points?select=lat,lng,t,distance_m&run_id=eq.' + encodeURIComponent(run.id) + '&order=t.asc&offset=' + lastCount + '&limit=1000', { headers: hdr() }).then((r) => r.json());
     if (Array.isArray(pts) && pts.length) {
       lastCount += pts.length;
+      allPts = allPts.concat(pts);
+      renderSplits();
       pts.forEach((p) => line.addLatLng([p.lat, p.lng]));
       const lastPt = pts[pts.length - 1];
       dot.setLatLng([lastPt.lat, lastPt.lng]).addTo(map);
@@ -149,6 +176,48 @@ async function refreshLive() {
     $('liveUpdated').textContent = 'Connexion impossible, nouvel essai dans 15 s.';
   }
 }
+const fmtP = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60) === 60 ? 59 : Math.round(sec % 60)).padStart(2, '0');
+function renderGoal(run, dist, elapsed) {
+  const has = run.goal_km || run.goal_pace_s || run.goal_note;
+  $('goal').hidden = !has;
+  if (!has) return;
+  $('gNote').textContent = run.goal_note || '';
+  const rows = [];
+  if (run.goal_km) {
+    const pct = Math.min(100, (dist / 1000 / run.goal_km) * 100);
+    rows.push(`<div class="g"><span>Distance</span><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><b>${(dist / 1000).toFixed(2)} / ${Number(run.goal_km)} km</b></div>`);
+  }
+  if (run.goal_pace_s && dist > 200) {
+    const avg = elapsed / 1000 / (dist / 1000), diff = Math.round(avg - run.goal_pace_s);
+    const cls = diff <= 0 ? 'ahead' : 'behind';
+    const txt = diff === 0 ? 'pile dans l’allure' : (diff < 0 ? Math.abs(diff) + ' s/km plus vite' : diff + ' s/km plus lent');
+    rows.push(`<div class="g"><span>Allure</span><span>${fmtP(avg)} réel · objectif ${fmtP(run.goal_pace_s)}</span><b class="${cls}">${txt}</b></div>`);
+  } else if (run.goal_pace_s) {
+    rows.push(`<div class="g"><span>Allure</span><span>objectif ${fmtP(run.goal_pace_s)} /km</span><b></b></div>`);
+  }
+  $('gRows').innerHTML = rows.join('');
+}
+function renderSplits() {
+  const out = [];
+  let prevT = null, prevD = 0, km = 1;
+  for (const p of allPts) {
+    const t = Date.parse(p.t), d = Number(p.distance_m);
+    if (prevT === null) { prevT = t; prevD = d; continue; }
+    while (d >= km * 1000) {
+      const frac = (km * 1000 - prevD) / Math.max(1, d - prevD);
+      const cross = prevT + frac * (t - prevT);
+      out.push({ km, t: cross });
+      km++;
+    }
+    prevT = t; prevD = d;
+  }
+  let last = runStartT || (allPts.length ? Date.parse(allPts[0].t) : 0);
+  const secs = out.map((s) => { const v = (s.t - last) / 1000; last = s.t; return v; });
+  $('splitsBox').hidden = !secs.length;
+  const max = Math.max(...secs, 1);
+  $('splits').innerHTML = secs.map((v, i) => `<div class="sp"><span>km ${i + 1}</span><div class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div><b>${fmtP(v)}</b></div>`).join('');
+}
+let runStartT = 0;
 refreshLive();
 setInterval(refreshLive, 15000);
 
@@ -257,7 +326,8 @@ $('form').addEventListener('submit', async (ev) => {
   if (rec) stopRec();
   if (!blob) { showMsg('Enregistre un message ou choisis un fichier.', true); return; }
   const author = $('author').value.trim(), km = Number(kmSel.value), note = $('note').value.trim();
-  if (!author || !kmSel.value) { showMsg('Indique ton prénom et le kilomètre.', true); return; }
+  const target = (document.querySelector('input[name=target]:checked') || {}).value;
+  if (!author || !kmSel.value || !target) { showMsg('Indique ton prénom, la course et le kilomètre.', true); return; }
   const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Envoi…';
   try {
     const path = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.' + ext;
@@ -268,10 +338,10 @@ $('form').addEventListener('submit', async (ev) => {
     const ins = await fetch(base + '/rest/v1/messages', {
       method: 'POST',
       headers: hdr({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-      body: JSON.stringify({ author, km, audio_path: path, note: note || null }),
+      body: JSON.stringify({ author, km, target, audio_path: path, note: note || null }),
     });
     if (!ins.ok) throw new Error('message : ' + ins.status);
-    showMsg('Merci ' + author + ' ! Ton message sera joué au ' + (km === 42.2 ? 'passage de l’arrivée' : 'km ' + km) + '.', false);
+    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'marathon' ? 'pendant le marathon, ' : 'pendant sa prochaine sortie, ') + (km === 42.2 ? 'au passage de l’arrivée' : 'au km ' + km) + '.', false);
     blob = null; $('preview').hidden = true; $('recTime').textContent = ''; $('note').value = '';
     $('recBtn').textContent = '● Enregistrer';
   } catch (e) {

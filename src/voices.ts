@@ -5,7 +5,8 @@ import { audioPublicUrl, fetchMessages, VoiceMessage } from './api';
 import { Config } from './config';
 
 /** Messages téléchargés sur le téléphone : la course n'a pas besoin de réseau pour les jouer. */
-export type LocalVoice = { id: string; author: string; km: number; note: string | null; uri: string };
+export type Target = 'marathon' | 'training';
+export type LocalVoice = { id: string; author: string; km: number; note: string | null; uri: string; target: Target };
 
 const KEY = 'voices.v1';
 
@@ -17,7 +18,32 @@ function voicesDir(): Directory {
 
 export async function getLocalVoices(): Promise<LocalVoice[]> {
   const raw = await AsyncStorage.getItem(KEY);
-  return raw ? (JSON.parse(raw) as LocalVoice[]) : [];
+  const list = raw ? (JSON.parse(raw) as LocalVoice[]) : [];
+  return list.map((v) => ({ ...v, target: v.target ?? 'marathon' }));
+}
+
+/** Messages d'entraînement déjà joués lors d'une sortie précédente : ils ne repassent pas. */
+const DONE_KEY = 'training-played.v1';
+
+export async function getTrainingPlayed(): Promise<string[]> {
+  const raw = await AsyncStorage.getItem(DONE_KEY);
+  return raw ? (JSON.parse(raw) as string[]) : [];
+}
+
+export async function addTrainingPlayed(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const done = new Set(await getTrainingPlayed());
+  ids.forEach((id) => done.add(id));
+  await AsyncStorage.setItem(DONE_KEY, JSON.stringify([...done]));
+}
+
+export async function resetTrainingPlayed(): Promise<void> {
+  await AsyncStorage.removeItem(DONE_KEY);
+}
+
+/** Messages prévus pour une course : le marathon, ou les messages d'entraînement pas encore joués. */
+export function voicesFor(voices: LocalVoice[], target: Target, trainingPlayed: string[]): LocalVoice[] {
+  return voices.filter((v) => v.target === target && (target === 'marathon' || !trainingPlayed.includes(v.id)));
 }
 
 /** Récupère la liste des messages et télécharge les nouveaux fichiers audio. */
@@ -33,7 +59,7 @@ export async function syncVoices(c: Config): Promise<{ voices: LocalVoice[]; fai
       if (!file.exists) {
         await File.downloadFileAsync(audioPublicUrl(c, m.audio_path), file, { idempotent: true });
       }
-      out.push({ id: m.id, author: m.author, km: Number(m.km), note: m.note, uri: file.uri });
+      out.push({ id: m.id, author: m.author, km: Number(m.km), note: m.note, uri: file.uri, target: m.target ?? 'marathon' });
     } catch {
       failed += 1;
     }

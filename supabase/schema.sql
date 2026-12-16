@@ -30,7 +30,8 @@ create table if not exists messages (
   author text not null check (char_length(author) between 1 and 60),
   km numeric(5,2) not null check (km >= 0 and km <= 43),
   audio_path text not null check (char_length(audio_path) < 200),
-  note text check (char_length(note) <= 300)
+  note text check (char_length(note) <= 300),
+  target text not null default 'marathon' check (target in ('marathon', 'training'))
 );
 alter table messages enable row level security;
 drop policy if exists "proches deposent" on messages;
@@ -50,7 +51,10 @@ create table if not exists runs (
   distance_m numeric not null default 0,
   last_lat double precision,
   last_lng double precision,
-  last_at timestamptz
+  last_at timestamptz,
+  goal_km numeric(5,2),
+  goal_pace_s int check (goal_pace_s between 120 and 900),
+  goal_note text check (char_length(goal_note) <= 200)
 );
 alter table runs enable row level security;
 drop policy if exists "tout le monde suit" on runs;

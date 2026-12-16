@@ -1,10 +1,10 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import { createRun, finishRun, pushLive } from './api';
+import { createRun, finishRun, Goal, pushLive } from './api';
 import { loadConfig, isConfigured } from './config';
 import { step } from './geo';
 import { emptyRun, getRun, RunState, setRun, triggerDistanceM } from './runState';
-import { configureAudio, enqueue, getLocalVoices } from './voices';
+import { addTrainingPlayed, configureAudio, enqueue, getLocalVoices, getTrainingPlayed, Target, voicesFor } from './voices';
 
 /**
  * Tâche GPS en arrière-plan. Elle doit être définie au chargement de l'appli
@@ -49,9 +49,10 @@ async function processLocations(locations: Location.LocationObject[]): Promise<v
 async function triggerVoices(s: RunState): Promise<RunState> {
   const reached = triggerDistanceM(s);
   const voices = await getLocalVoices();
-  const due = voices.filter((v) => !s.playedIds.includes(v.id) && v.km * 1000 <= reached);
+  const due = voices.filter((v) => s.voiceIds.includes(v.id) && !s.playedIds.includes(v.id) && v.km * 1000 <= reached);
   if (!due.length) return s;
   enqueue(due);
+  if (s.target === 'training') await addTrainingPlayed(due.map((v) => v.id));
   return { ...s, playedIds: [...s.playedIds, ...due.map((v) => v.id)] };
 }
 
@@ -65,7 +66,7 @@ async function pushLiveIfDue(force = false): Promise<void> {
   pushing = true;
   try {
     let runId = s.runId;
-    if (!runId) runId = await createRun(c, s.title);
+    if (!runId) runId = await createRun(c, s.title, s.goal ?? undefined);
     await pushLive(c, runId, { t: s.last.t, lat: s.last.lat, lng: s.last.lng, distanceM: s.distanceM });
     const latest = await getRun();
     await setRun({ ...latest, runId, lastPushAt: Date.now() });
@@ -78,7 +79,7 @@ async function pushLiveIfDue(force = false): Promise<void> {
 
 export type StartResult = { ok: true } | { ok: false; reason: string };
 
-export async function startRun(title: string, testMultiplier: number): Promise<StartResult> {
+export async function startRun(title: string, testMultiplier: number, target: Target, goal: Goal | null): Promise<StartResult> {
   const fg = await Location.requestForegroundPermissionsAsync();
   if (fg.status !== 'granted') return { ok: false, reason: 'Localisation refusée. Autorise-la dans Réglages > Vers Genève.' };
   const bg = await Location.requestBackgroundPermissionsAsync();
@@ -94,12 +95,23 @@ export async function startRun(title: string, testMultiplier: number): Promise<S
   let runId: string | null = null;
   if (isConfigured(c)) {
     try {
-      runId = await createRun(c, title);
+      runId = await createRun(c, title, goal ?? undefined);
     } catch {
       runId = null; // hors ligne : la course démarre quand même, le direct se créera plus tard
     }
   }
-  await setRun({ ...emptyRun, active: true, runId, title, startedAt: Date.now(), testMultiplier });
+  const planned = voicesFor(await getLocalVoices(), target, await getTrainingPlayed());
+  await setRun({
+    ...emptyRun,
+    active: true,
+    runId,
+    title,
+    startedAt: Date.now(),
+    testMultiplier,
+    target,
+    voiceIds: planned.map((v) => v.id),
+    goal,
+  });
 
   if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) {
     await Location.stopLocationUpdatesAsync(LOCATION_TASK);

@@ -16,6 +16,11 @@ export type RunState = {
   playedIds: string[];
   /** Mode test : la distance comptée pour les vocaux est multipliée (10 → 1 km = 100 m). */
   testMultiplier: number;
+  /** Course du jour J (messages « marathon ») ou entraînement (messages « prochaine sortie »). */
+  target: 'marathon' | 'training';
+  /** Messages d'entraînement retenus au départ de la sortie. */
+  voiceIds: string[];
+  goal: { km: number | null; paceS: number | null; note: string } | null;
 };
 
 const KEY = 'run.v1';
@@ -30,6 +35,9 @@ export const emptyRun: RunState = {
   lastPushAt: 0,
   playedIds: [],
   testMultiplier: 1,
+  target: 'training',
+  voiceIds: [],
+  goal: null,
 };
 
 let cache: RunState | null = null;

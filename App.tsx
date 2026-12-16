@@ -16,7 +16,7 @@ import { Config, defaultConfig, isConfigured, loadConfig, saveConfig } from './s
 import { formatDuration, formatPace } from './src/geo';
 import { startRun, stopRun } from './src/locationTask';
 import { getRun, RunState, emptyRun, subscribeRun, triggerDistanceM } from './src/runState';
-import { enqueue, getLocalVoices, LocalVoice, syncVoices } from './src/voices';
+import { enqueue, getLocalVoices, getTrainingPlayed, LocalVoice, resetTrainingPlayed, syncVoices, voicesFor } from './src/voices';
 
 type Tab = 'course' | 'messages' | 'reglages';
 
@@ -95,15 +95,34 @@ function useNow(active: boolean): number {
 function RunScreen({ run, voices, configured }: { run: RunState; voices: LocalVoice[]; configured: boolean }) {
   const now = useNow(run.active);
   const [testMode, setTestMode] = useState(false);
+  const [raceDay, setRaceDay] = useState(false);
+  const [trainingPlayed, setTrainingPlayed] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [goalKm, setGoalKm] = useState('');
+  const [goalPace, setGoalPace] = useState('');
+  const [goalNote, setGoalNote] = useState('');
+  useEffect(() => {
+    void getTrainingPlayed().then(setTrainingPlayed);
+  }, [run.active, voices]);
   const elapsed = run.startedAt ? (run.active ? now : run.last?.t ?? now) - run.startedAt : 0;
   const reached = triggerDistanceM(run);
-  const next = voices.find((v) => !run.playedIds.includes(v.id) && v.km * 1000 > reached);
+  const planned = run.active
+    ? voices.filter((v) => run.voiceIds.includes(v.id))
+    : voicesFor(voices, raceDay ? 'marathon' : 'training', trainingPlayed);
+  const next = planned.find((v) => !run.playedIds.includes(v.id) && v.km * 1000 > reached);
 
   const onStart = async () => {
     setBusy(true);
-    const title = `Sortie du ${new Date().toLocaleDateString('fr-CH')}`;
-    const res = await startRun(title, testMode ? 10 : 1);
+    const title = raceDay ? 'Marathon de Genève' : `Sortie du ${new Date().toLocaleDateString('fr-CH')}`;
+    const km = parseFloat(goalKm.replace(',', '.'));
+    const pm = goalPace.match(/^(\d{1,2})[:'.h ]?(\d{2})$/);
+    const goal = {
+      km: Number.isFinite(km) && km > 0 ? km : raceDay ? 42.2 : null,
+      paceS: pm ? Number(pm[1]) * 60 + Number(pm[2]) : null,
+      note: goalNote.trim(),
+    };
+    const hasGoal = goal.km != null || goal.paceS != null || goal.note !== '';
+    const res = await startRun(title, testMode ? 10 : 1, raceDay ? 'marathon' : 'training', hasGoal ? goal : null);
     setBusy(false);
     if (!res.ok) Alert.alert('Impossible de démarrer', res.reason);
   };
@@ -130,15 +149,20 @@ function RunScreen({ run, voices, configured }: { run: RunState; voices: LocalVo
           <Stat label="Temps" value={formatDuration(elapsed)} />
           <Stat label="Allure moy." value={formatPace(elapsed, run.distanceM)} />
         </View>
+        {run.goal && (run.goal.km || run.goal.paceS || run.goal.note) ? (
+          <Text style={styles.muted}>
+            Objectif : {[run.goal.km ? `${run.goal.km} km` : '', run.goal.paceS ? `${Math.floor(run.goal.paceS / 60)}:${String(run.goal.paceS % 60).padStart(2, '0')} /km` : '', run.goal.note].filter(Boolean).join(' · ')}
+          </Text>
+        ) : null}
         {run.testMultiplier > 1 && run.active && (
           <Text style={styles.warn}>Mode test : chaque 100 m réels comptent comme 1 km pour les messages.</Text>
         )}
         <Text style={styles.muted}>
           {next
-            ? `Prochain message : km ${next.km} (${next.author})`
-            : voices.length
+            ? `${planned.length} message(s) prévu(s). Prochain : km ${next.km} (${next.author})`
+            : planned.length
               ? 'Tous les messages ont été joués.'
-              : 'Aucun message téléchargé (onglet Messages).'}
+              : 'Aucun message prévu pour cette course (onglet Messages pour télécharger).'}
         </Text>
         <Text style={styles.muted}>
           Direct : {!configured ? 'non configuré' : run.runId ? (run.lastPushAt ? `envoyé à ${new Date(run.lastPushAt).toLocaleTimeString('fr-CH')}` : 'en attente du GPS') : run.active ? 'pas encore de réseau' : '–'}
@@ -153,10 +177,25 @@ function RunScreen({ run, voices, configured }: { run: RunState; voices: LocalVo
         <>
           <View style={[styles.card, styles.row]}>
             <View style={{ flex: 1 }}>
+              <Text style={styles.text}>Jour du marathon</Text>
+              <Text style={styles.muted}>Joue les messages « marathon ». Sinon, ceux de la prochaine sortie.</Text>
+            </View>
+            <Switch value={raceDay} onValueChange={setRaceDay} />
+          </View>
+          <View style={[styles.card, styles.row]}>
+            <View style={{ flex: 1 }}>
               <Text style={styles.text}>Mode test</Text>
               <Text style={styles.muted}>1 km = 100 m réels, pour essayer autour de chez toi.</Text>
             </View>
             <Switch value={testMode} onValueChange={setTestMode} />
+          </View>
+          <View style={styles.card}>
+            <Text style={styles.text}>Objectif de la séance (affiché aux proches)</Text>
+            <View style={[styles.row, { marginTop: 8 }]}>
+              <TextInput value={goalKm} onChangeText={setGoalKm} placeholder="Distance (km)" keyboardType="decimal-pad" style={[styles.input, { flex: 1 }]} placeholderTextColor={C.muted} />
+              <TextInput value={goalPace} onChangeText={setGoalPace} placeholder="Allure (5:45)" keyboardType="numbers-and-punctuation" style={[styles.input, { flex: 1 }]} placeholderTextColor={C.muted} />
+            </View>
+            <TextInput value={goalNote} onChangeText={setGoalNote} placeholder="Séance (ex. footing Z2 + 6 lignes droites)" maxLength={200} style={styles.input} placeholderTextColor={C.muted} />
           </View>
           <Button label="Démarrer la course" onPress={onStart} />
           <Text style={styles.hint}>
@@ -215,12 +254,21 @@ function MessagesScreen({
       <Button label={syncing ? 'Téléchargement…' : 'Télécharger les messages'} onPress={sync} disabled={syncing || run.active} />
       {!!status && <Text style={styles.hint}>{status}</Text>}
       <Text style={styles.hint}>Fais-le avant chaque sortie, avec du réseau. Les messages restent ensuite sur le téléphone.</Text>
+      <Pressable
+        onPress={async () => {
+          await resetTrainingPlayed();
+          setStatus('Les messages d’entraînement déjà joués repasseront à la prochaine sortie.');
+        }}
+      >
+        <Text style={[styles.hint, { color: C.accent }]}>Rejouer les messages d'entraînement déjà passés</Text>
+      </Pressable>
       {voices.map((v) => (
         <View key={v.id} style={[styles.card, styles.row]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.text}>
               km {v.km} · {v.author}
             </Text>
+            <Text style={styles.muted}>{v.target === 'marathon' ? 'Marathon' : 'Prochaine sortie'}</Text>
             {!!v.note && <Text style={styles.muted}>{v.note}</Text>}
             {run.playedIds.includes(v.id) && <Text style={[styles.muted, { color: C.ok }]}>Joué pendant cette course</Text>}
           </View>

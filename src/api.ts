@@ -9,6 +9,7 @@ export type VoiceMessage = {
   km: number;
   audio_path: string;
   note: string | null;
+  target: 'marathon' | 'training' | null;
 };
 
 function baseUrl(c: Config): string {
@@ -44,11 +45,19 @@ export function audioPublicUrl(c: Config, path: string): string {
   return `${baseUrl(c)}/storage/v1/object/public/voices/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
 
-export async function createRun(c: Config, title: string): Promise<string> {
+export type Goal = { km: number | null; paceS: number | null; note: string };
+
+export async function createRun(c: Config, title: string, goal?: Goal): Promise<string> {
   const rows = await request<{ id: string }[]>(c, '/rest/v1/runs?select=id', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
-    body: JSON.stringify({ title, status: 'live' }),
+    body: JSON.stringify({
+      title,
+      status: 'live',
+      goal_km: goal?.km ?? null,
+      goal_pace_s: goal?.paceS ?? null,
+      goal_note: goal?.note || null,
+    }),
   });
   return rows[0].id;
 }
