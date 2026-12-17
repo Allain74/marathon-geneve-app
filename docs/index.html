@@ -66,6 +66,11 @@ audio{width:100%;margin-top:12px}
 .msg{margin-top:12px;padding:14px;border-radius:12px;background:var(--card2)}
 .msg.ok{background:#1f3a2b}.msg.err{background:#4a1f24}
 #send{border-top:6px solid var(--red)}
+#prono{margin-top:16px;border-top:6px solid var(--yellow)}
+.ptime{display:flex;align-items:center;gap:6px}.ptime input{width:5.2em;text-align:center}.ptime span{color:var(--muted)}
+.board{margin:8px 0 18px}.board .row{display:grid;grid-template-columns:2em minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.board .row.win{color:var(--yellow);font-weight:800}.board small{color:var(--muted)}
+.board .final{background:var(--card2);border-radius:14px;padding:10px 12px;margin:8px 0}
 .live{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:3px 10px 3px 22px;font-size:12px;font-weight:800;margin-left:8px;vertical-align:middle;position:relative}
 .live::before{content:"";position:absolute;left:9px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
 .empty{display:grid;gap:6px;background:var(--card2);border-radius:16px;padding:18px;margin-top:12px}
@@ -212,6 +217,27 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
         <button type="submit" id="sendBtn" class="primary">Envoyer le message</button>
         <div id="sendMsg" class="msg" hidden></div>
       </form>
+    </section>
+
+    <section id="prono" hidden>
+      <h2>Pronostics 🏆</h2>
+      <div id="pBoard"></div>
+      <div id="pNext">
+        <p class="lead" id="pRace"></p>
+        <form id="pForm">
+          <label for="pName">Ton prénom</label>
+          <input id="pName" maxlength="40" required autocomplete="given-name">
+          <span class="lbl">Ton pronostic de temps final</span>
+          <div class="ptime">
+            <input id="pH" type="number" inputmode="numeric" min="0" max="9" placeholder="h" aria-label="heures"><span>h</span>
+            <input id="pM" type="number" inputmode="numeric" min="0" max="59" placeholder="min" aria-label="minutes"><span>min</span>
+            <input id="pS" type="number" inputmode="numeric" min="0" max="59" placeholder="s" aria-label="secondes"><span>s</span>
+          </div>
+          <button type="submit" class="primary" id="pBtn">Parier</button>
+          <div id="pMsg" class="msg" hidden></div>
+        </form>
+        <p class="muted" id="pWho"></p>
+      </div>
     </section>
   </div>
 
@@ -418,6 +444,7 @@ const loadSessions = () => (configured ? api('/rest/v1/sessions?select=date,type
   .catch(() => fetch('seances.json').then((r) => r.json()));
 loadSessions().then((d) => {
   sessions = d;
+  loadProno();
   if (tab === 'historique') loadHistory();
   const n = upcoming()[0];
   if (n) {
@@ -429,6 +456,49 @@ loadSessions().then((d) => {
   buildKms();
   if (tab === 'calendrier') renderCal();
 }).catch(() => {});
+
+// ---------- Pronostics ----------
+const fmtHMS = (s) => Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+const rpc = (fn, body) => fetch(base + '/rest/v1/rpc/' + fn, { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+async function loadProno() {
+  if (!configured || !sessions.length) return;
+  const today = ymd(new Date());
+  const races = sessions.filter((s) => s.type === 'Course');
+  const next = races.find((s) => s.date >= today);
+  // Dernière course passée (14 jours) : classement.
+  const last = [...races].reverse().find((s) => s.date <= today && (Date.parse(today) - Date.parse(s.date)) / 86400000 <= 14);
+  let boardHtml = '';
+  try {
+    if (last) {
+      const b = await rpc('race_board', { d: last.date });
+      if (b.length && b[0].final_s) {
+        boardHtml = `<h3>Classement · ${esc(last.title)}</h3><div class="final">Temps d'Allain : <b>${fmtHMS(b[0].final_s)}</b></div><div class="board">` +
+          b.map((r, i) => `<div class="row${i === 0 ? ' win' : ''}"><span>${i === 0 ? '🏆' : i + 1}</span><span>${esc(r.name)}</span><span>${fmtHMS(r.guess_s)}</span><small>${r.diff_s === 0 ? 'pile !' : (r.guess_s > r.final_s ? '+' : '−') + fmtHMS(r.diff_s).replace(/^0:/, '')}</small></div>`).join('') + '</div>';
+      }
+    }
+  } catch (e) {}
+  $('pBoard').innerHTML = boardHtml;
+  $('pNext').hidden = !next;
+  if (next) {
+    const d = parseDay(next.date);
+    $('pRace').textContent = 'Devine son temps final pour « ' + next.title + ' » (' + DAYS_LONG[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_LONG[d.getMonth()] + '). Le plus proche gagne ! Les pronostics se ferment au départ.';
+    try {
+      const b = await rpc('race_board', { d: next.date });
+      $('pWho').textContent = b.length ? b.length + ' pronostic' + (b.length > 1 ? 's' : '') + ' : ' + b.map((r) => r.name).join(', ') + '. Les temps restent secrets jusqu’à l’arrivée.' : 'Sois le premier à parier !';
+    } catch (e) { $('pWho').textContent = ''; }
+    $('pForm').dataset.date = next.date;
+  }
+  $('prono').hidden = !next && !boardHtml;
+}
+$('pForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const m = $('pMsg'), show = (t, err) => { m.textContent = t; m.hidden = false; m.className = 'msg ' + (err ? 'err' : 'ok'); };
+  const name = $('pName').value.trim(), g = (Number($('pH').value) || 0) * 3600 + (Number($('pM').value) || 0) * 60 + (Number($('pS').value) || 0);
+  if (!name || g < 600) { show('Indique ton prénom et un temps (au moins 10 min).', true); return; }
+  const r = await fetch(base + '/rest/v1/predictions', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }), body: JSON.stringify({ race_date: $('pForm').dataset.date, name, guess_s: g }) }).catch(() => null);
+  if (r && r.ok) { show('Pari enregistré : ' + fmtHMS(g) + '. Réponse à l’arrivée !', false); $('pH').value = $('pM').value = $('pS').value = ''; loadProno(); }
+  else show(r && (r.status === 401 || r.status === 403) ? 'Les pronostics sont fermés : la course a commencé.' : 'Envoi impossible, réessaie.', true);
+});
 
 // ---------- Message vocal ----------
 const kmSel = $('km');
