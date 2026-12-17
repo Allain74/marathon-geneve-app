@@ -16,6 +16,7 @@ import { Config, defaultConfig, isConfigured, loadConfig, saveConfig } from './s
 import { formatDuration, formatPace } from './src/geo';
 import { startRun, stopRun } from './src/locationTask';
 import { fetchReactions, RunReactions } from './src/api';
+import { StoryButton } from './src/Story';
 import { connectStrava, disconnectStrava, getStrava, isStravaConnected, StravaState, syncAfterRun, syncFromStrava } from './src/strava';
 import { emptyRun, getRun, RunState, setRun, subscribeRun, triggerDistanceM } from './src/runState';
 import { enqueue, getLocalVoices, getOtherAudio, OtherAudio, setOtherAudio, getTrainingPlayed, LocalVoice, resetTrainingPlayed, getRevealed, subscribeVoices, syncVoices, voicesFor } from './src/voices';
@@ -84,7 +85,7 @@ export default function App() {
           <View style={{ flex: 1, backgroundColor: C.red }} />
         </View>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {tab === 'course' && <RunScreen run={run} voices={voices} configured={isConfigured(config)} />}
+          {tab === 'course' && <RunScreen run={run} voices={voices} configured={isConfigured(config)} config={config} />}
           {tab === 'course' && !run.active && isConfigured(config) && <ReactionsCard config={config} />}
           {tab === 'messages' && <MessagesScreen config={config} voices={voices} onVoices={setVoices} run={run} />}
           {tab === 'reglages' && <SettingsScreen config={config} onSave={setConfig} />}
@@ -180,7 +181,7 @@ function useNow(active: boolean): number {
 
 const fmtPaceS = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60) % 60).padStart(2, '0')}`;
 
-function RunScreen({ run, voices, configured }: { run: RunState; voices: LocalVoice[]; configured: boolean }) {
+function RunScreen({ run, voices, configured, config }: { run: RunState; voices: LocalVoice[]; configured: boolean; config: Config }) {
   const now = useNow(run.active);
   const [testMode, setTestMode] = useState(false);
   const [raceDay, setRaceDay] = useState(false);
@@ -310,7 +311,15 @@ function RunScreen({ run, voices, configured }: { run: RunState; voices: LocalVo
         {run.active ? (
           <Button label="Terminer la course" kind="danger" onPress={onStop} />
         ) : (
-          <Button label="Nouvelle course" onPress={() => void setRun(emptyRun)} />
+          <>
+            {run.target === 'marathon' && (
+              <StoryButton
+                config={config}
+                data={{ title: run.title || 'Course', date: run.startedAt, distanceM: run.distanceM, elapsedMs: elapsed, messages: run.playedIds.length, runId: run.runId }}
+              />
+            )}
+            <Button label="Nouvelle course" onPress={() => void setRun(emptyRun)} />
+          </>
         )}
       </View>
     );
