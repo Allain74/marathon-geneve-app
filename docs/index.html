@@ -77,8 +77,8 @@ audio{width:100%;margin-top:12px}
 .empty span{color:var(--muted);font-size:15px}
 .empty a{color:var(--yellow);font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
-.stats div{background:var(--card2);border-radius:16px;padding:12px}
-.stats b{display:block;font-size:clamp(22px,7vw,38px);font-variant-numeric:tabular-nums;line-height:1.05}
+.stats div{background:var(--card2);border-radius:16px;padding:12px 10px;min-width:0}
+.stats b{display:block;font-size:clamp(18px,5.4vw,36px);font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:-.02em;white-space:nowrap}
 .stats div:first-child b{color:var(--yellow)}
 .stats span{color:var(--muted);font-size:13px}
 #map{height:min(62vh,440px);border-radius:18px;background:#0b0a0a;margin-top:14px;overflow:hidden}
@@ -150,6 +150,7 @@ button.sess:hover{background:#352a2f}
 dialog#sessDlg{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;width:100%;max-width:640px;margin:auto auto 0;max-height:88vh;overflow:auto;border-top:6px solid var(--yellow)}
 dialog#sessDlg.race{border-top-color:var(--red)}
 dialog#sessDlg::backdrop{background:rgba(0,0,0,.6)}
+dialog#sessDlg a.toMsg{color:var(--yellow);font-weight:800;text-decoration:none;border-bottom:2px solid var(--yellow)}
 .dlg{padding:20px 20px 28px}
 .dlg .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .dlg h2{margin:8px 0 2px;font-size:24px}
@@ -196,7 +197,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
         <label for="author">Ton prénom</label>
         <input id="author" maxlength="60" required autocomplete="given-name">
         <label for="email">Ton e-mail <span class="muted" style="font-weight:400">(facultatif)</span></label>
-        <input id="email" type="email" maxlength="200" autocomplete="email" inputmode="email" placeholder="pour être prévenu au départ de ses courses">
+        <input id="email" type="email" maxlength="200" autocomplete="email" inputmode="email" placeholder="pour être prévenu de ses courses">
         <p class="kmNote" style="margin-top:6px">Tu recevras un e-mail « Allain vient de partir, suivez-le en direct » au départ de chacune de ses courses (pas des entraînements). Désinscription en un clic.</p>
         <span class="lbl" id="forLabel">Pour quelle course ?</span>
         <div class="seg" role="radiogroup" aria-labelledby="forLabel">
@@ -442,8 +443,11 @@ $('sessDlg').addEventListener('click', (e) => { if (e.target.id === 'sessDlg') e
 const loadSessions = () => (configured ? api('/rest/v1/sessions?select=date,type,title,km,paces&order=date.asc') : Promise.reject())
   .then((d) => (Array.isArray(d) && d.length ? d.map((x) => ({ ...x, date: String(x.date).slice(0, 10), km: x.km == null ? null : Number(x.km) })) : Promise.reject()))
   .catch(() => fetch('seances.json').then((r) => r.json()));
+// Garde-fou : pas de voyages ni de détails perso dans les intitulés publics.
+const PRIVE = /\s*\((?:[^)]*\b(?:philippines|paris|vacances|voyage|vol)\b[^)]*)\)|\s*(?:avant|après) (?:le|son) (?:départ|retour|vol)\b/gi;
+const clean = (t) => String(t || '').replace(PRIVE, '').trim();
 loadSessions().then((d) => {
-  sessions = d;
+  sessions = d.map((x) => ({ ...x, title: clean(x.title), paces: clean(x.paces) }));
   loadProno();
   if (tab === 'historique') loadHistory();
   const n = upcoming()[0];
@@ -845,7 +849,7 @@ function renderStravaSplits(splits) {
 function renderExtra(run) {
   const items = [];
   if (run.avg_hr) items.push([run.avg_hr, 'FC moy.']);
-  if (run.elev_gain_m != null) items.push([Math.round(run.elev_gain_m) + ' m', 'dénivelé +']);
+  if (run.elev_gain_m != null) items.push([Math.round(run.elev_gain_m) + ' m', 'D+']);
   if (run.avg_cadence) items.push([run.avg_cadence, 'pas / min']);
   if (run.max_hr) items.push([run.max_hr, 'FC max']);
   $('extra').hidden = !items.length;

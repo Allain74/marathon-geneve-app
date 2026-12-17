@@ -25,6 +25,14 @@ language sql stable security definer set search_path = public as $$
   select coalesce(k = (select sync_key from private_config where id = 1), false)
 $$;
 
+-- Site public : retire des intitulés les mentions de voyage ou de vie privée.
+create or replace function public_text(t text) returns text
+language sql immutable as $$
+  select btrim(regexp_replace(coalesce(t, ''),
+    '\s*\([^)]*\m(philippines|paris|vacances|voyage|vol)\M[^)]*\)|\s*(avant|après) (le|son) (départ|retour|vol)\M',
+    '', 'gi'))
+$$;
+
 -- Remplace tout le calendrier par la liste reçue : [{date, type, title, km, paces}].
 create or replace function sync_sessions(k text, rows jsonb) returns int
 language plpgsql security definer set search_path = public as $$
@@ -33,7 +41,7 @@ begin
   if not sync_ok(k) then raise exception 'clé de synchro invalide'; end if;
   delete from sessions where true;
   insert into sessions (date, type, title, km, paces)
-    select date, type, title, km, paces from jsonb_to_recordset(rows)
+    select date, type, public_text(title), km, public_text(paces) from jsonb_to_recordset(rows)
       as x(date date, type text, title text, km numeric, paces text);
   get diagnostics n = row_count;
   return n;
@@ -56,7 +64,7 @@ begin
     order by abs(extract(epoch from started_at - st)) limit 1;
   if rid is null then
     insert into runs (source, status, title, started_at, ended_at, last_at)
-      values ('strava', 'done', coalesce(r->>'title', 'Sortie'), st, en, en)
+      values ('strava', 'done', coalesce(nullif(public_text(r->>'title'), ''), 'Sortie'), st, en, en)
       returning id into rid;
   end if;
   update runs set
