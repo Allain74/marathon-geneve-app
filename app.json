@@ -2,6 +2,7 @@
   "expo": {
     "name": "Objectif Marathon",
     "slug": "vers-geneve",
+    "scheme": "objectifmarathon",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,7 +12,10 @@
       "buildNumber": "1",
       "supportsTablet": false,
       "infoPlist": {
-        "UIBackgroundModes": ["location", "audio"],
+        "UIBackgroundModes": [
+          "location",
+          "audio"
+        ],
         "NSLocationWhenInUseUsageDescription": "Objectif Marathon mesure la distance de ta course pour jouer les messages au bon kilomètre.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Objectif Marathon suit ta course écran verrouillé pour jouer les messages au bon kilomètre et partager ta position en direct.",
         "ITSAppUsesNonExemptEncryption": false
@@ -40,7 +44,8 @@
           "microphonePermission": false,
           "enableBackgroundPlayback": true
         }
-      ]
+      ],
+      "expo-web-browser"
     ]
   }
 }

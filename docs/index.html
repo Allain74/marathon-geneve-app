@@ -76,6 +76,12 @@ audio{width:100%;margin-top:12px}
 .g b{font-variant-numeric:tabular-nums}.ahead{color:var(--ok)}.behind{color:var(--bad)}
 .sp{display:grid;grid-template-columns:4em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:5px 0;font-variant-numeric:tabular-nums}
 .sp .bar i{background:var(--red)}
+.sp.hr{grid-template-columns:4em minmax(0,1fr) 4.5em 4.2em}
+.sp small{color:var(--muted);text-align:right}
+.extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:-8px 0 16px}
+.extra div{background:var(--card2);border-radius:14px;padding:9px 10px}
+.extra b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.extra span{color:var(--muted);font-size:12px}
 .back{background:var(--card2);color:var(--ink);font-size:15px;min-height:40px;padding:8px 14px;margin-bottom:8px}
 .totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
 .totals div{background:var(--card2);border-radius:16px;padding:12px}
@@ -165,6 +171,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
           <div><b id="sTime">–</b><span>temps</span></div>
           <div><b id="sPace">–</b><span>allure /km</span></div>
         </div>
+        <div class="extra" id="extra" hidden></div>
         <div id="goal" hidden>
           <h3>Objectif et réalisé</h3>
           <p id="gNote" class="muted"></p>
@@ -184,7 +191,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
   <div class="view" id="v-historique" hidden>
     <section>
       <h2>Historique</h2>
-      <p class="lead">Toutes ses sorties suivies avec l'appli. Touche une sortie pour voir son tracé.</p>
+      <p class="lead">Toutes ses sorties depuis décembre, avec les chiffres de sa montre. Touche une sortie pour voir son tracé et ses kilomètres.</p>
       <div class="totals">
         <div><b id="tRuns">–</b><span>sorties</span></div>
         <div><b id="tKm">–</b><span>km</span></div>
@@ -448,6 +455,34 @@ function renderGoal(run, dist, elapsed) {
   }
   $('gRows').innerHTML = rows.join('');
 }
+function decodePoly(str) {
+  const pts = []; let i = 0, lat = 0, lng = 0;
+  while (i < str.length) {
+    for (let k = 0; k < 2; k++) {
+      let r = 0, sh = 0, b;
+      do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32);
+      const v = r & 1 ? ~(r >> 1) : r >> 1;
+      if (k === 0) lat += v; else lng += v;
+    }
+    pts.push([lat / 1e5, lng / 1e5]);
+  }
+  return pts;
+}
+function renderStravaSplits(splits) {
+  const rows = splits.filter((x) => x.d >= 300).map((x) => ({ p: x.s / (x.d / 1000), hr: x.hr, d: x.d }));
+  $('splitsBox').hidden = !rows.length;
+  const max = Math.max(...rows.map((r) => r.p), 1);
+  $('splits').innerHTML = rows.map((r, i) => `<div class="sp hr"><span>${r.d < 990 ? (r.d / 1000).toFixed(2).replace('.', ',') + ' km' : 'km ' + (i + 1)}</span><div class="bar"><i style="width:${(r.p / max * 100).toFixed(1)}%"></i></div><b>${fmtP(r.p)}</b><small>${r.hr ? r.hr + ' bpm' : ''}</small></div>`).join('');
+}
+function renderExtra(run) {
+  const items = [];
+  if (run.avg_hr) items.push([run.avg_hr, 'FC moy.']);
+  if (run.elev_gain_m != null) items.push([Math.round(run.elev_gain_m) + ' m', 'dénivelé +']);
+  if (run.avg_cadence) items.push([run.avg_cadence, 'pas / min']);
+  if (run.max_hr) items.push([run.max_hr, 'FC max']);
+  $('extra').hidden = !items.length;
+  $('extra').innerHTML = items.map(([v, l]) => `<div><b>${esc(String(v))}</b><span>${l}</span></div>`).join('');
+}
 function renderSplits() {
   const out = [];
   let prevT = null, prevD = 0, km = 1;
@@ -483,7 +518,8 @@ async function refreshLive() {
     $('liveBadge').hidden = !live;
     $('liveTitle').textContent = live ? (run.title || '') : new Date(run.started_at).toLocaleString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
     const end = live ? Date.now() : Date.parse(run.ended_at || run.last_at || run.started_at);
-    const elapsed = end - runStartT, dist = Number(run.distance_m) || 0;
+    const elapsed = !live && run.moving_s ? run.moving_s * 1000 : end - runStartT, dist = Number(run.distance_m) || 0;
+    renderExtra(run);
     $('sDist').textContent = (dist / 1000).toFixed(2);
     $('sTime').textContent = fmtTime(elapsed);
     $('sPace').textContent = paceOf(elapsed, dist);
@@ -495,6 +531,17 @@ async function refreshLive() {
     initMap();
     if (!map) return;
     map.invalidateSize();
+    if (!live && run.polyline) {
+      // Sortie terminée et recalée sur la montre : tracé et kilomètres de Strava.
+      if (run.id !== lastRunId) {
+        resetLive(); lastRunId = run.id;
+        const pts = decodePoly(run.polyline);
+        line.setLatLngs(pts);
+        if (pts.length) { dot.setLatLng(pts[pts.length - 1]).addTo(map); map.fitBounds(line.getBounds(), { padding: [30, 30], maxZoom: 16 }); }
+        if (Array.isArray(run.splits)) renderStravaSplits(run.splits);
+      }
+      return;
+    }
     if (run.id !== lastRunId) { resetLive(); lastRunId = run.id; }
     const pts = await api('/rest/v1/run_points?select=lat,lng,t,distance_m&run_id=eq.' + encodeURIComponent(run.id) + '&order=t.asc&offset=' + lastCount + '&limit=1000');
     if (Array.isArray(pts) && pts.length) {
@@ -523,9 +570,11 @@ checkLive(); setInterval(checkLive, 60000);
 async function loadHistory() {
   if (!configured) return;
   try {
-    const runs = await api('/rest/v1/runs?select=id,title,status,started_at,ended_at,last_at,distance_m&order=started_at.desc&limit=200');
+    const q = '&order=started_at.desc&limit=200';
+    const runs = await api('/rest/v1/runs?select=id,title,status,started_at,ended_at,last_at,distance_m,moving_s,avg_hr' + q)
+      .catch(() => api('/rest/v1/runs?select=id,title,status,started_at,ended_at,last_at,distance_m' + q));
     const done = runs.filter((r) => Number(r.distance_m) > 0);
-    const dur = (r) => Date.parse(r.ended_at || r.last_at || r.started_at) - Date.parse(r.started_at);
+    const dur = (r) => r.moving_s ? r.moving_s * 1000 : Date.parse(r.ended_at || r.last_at || r.started_at) - Date.parse(r.started_at);
     const totKm = done.reduce((n, r) => n + Number(r.distance_m), 0) / 1000;
     const totMs = done.reduce((n, r) => n + dur(r), 0);
     $('tRuns').textContent = done.length;
@@ -535,7 +584,7 @@ async function loadHistory() {
       const d = new Date(r.started_at), ms = dur(r), m = Number(r.distance_m);
       return `<button type="button" class="runrow" data-id="${esc(r.id)}">
         <div class="date"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
-        <div><strong>${esc(r.title || 'Sortie')}${r.status === 'live' ? ' <span class="live">EN COURS</span>' : ''}</strong><span class="muted">${fmtTime(ms)} · ${paceOf(ms, m)} /km</span></div>
+        <div><strong>${esc(r.title || 'Sortie')}${r.status === 'live' ? ' <span class="live">EN COURS</span>' : ''}</strong><span class="muted">${fmtTime(ms)} · ${paceOf(ms, m)} /km${r.avg_hr ? ' · ' + r.avg_hr + ' bpm' : ''}</span></div>
         <div class="km">${(m / 1000).toFixed(2).replace('.', ',')}<small>km</small></div></button>`;
     }).join('') : '<p class="muted">Aucune sortie enregistrée pour l’instant.</p>';
   } catch (e) {

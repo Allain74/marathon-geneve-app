@@ -15,6 +15,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Config, defaultConfig, isConfigured, loadConfig, saveConfig } from './src/config';
 import { formatDuration, formatPace } from './src/geo';
 import { startRun, stopRun } from './src/locationTask';
+import { connectStrava, disconnectStrava, getStrava, isStravaConnected, StravaState, syncAfterRun, syncFromStrava } from './src/strava';
 import { emptyRun, getRun, RunState, setRun, subscribeRun, triggerDistanceM } from './src/runState';
 import { enqueue, getLocalVoices, getOtherAudio, OtherAudio, setOtherAudio, getTrainingPlayed, LocalVoice, resetTrainingPlayed, subscribeVoices, syncVoices, voicesFor } from './src/voices';
 
@@ -46,7 +47,11 @@ export default function App() {
     void loadConfig().then((c) => {
       setConfig(c);
       // Récupération automatique à l'ouverture de l'appli.
-      if (isConfigured(c)) void syncVoices(c).catch(() => undefined);
+      if (isConfigured(c)) {
+        void syncVoices(c).catch(() => undefined);
+        // Chiffres de la montre et sorties faites sans l'appli.
+        void syncFromStrava(c).catch(() => undefined);
+      }
     });
     void getRun().then(setRunState);
     void getLocalVoices().then(setVoices);
@@ -193,6 +198,8 @@ function RunScreen({ run, voices, configured }: { run: RunState; voices: LocalVo
           setBusy(true);
           await stopRun();
           setBusy(false);
+          // Remplace les chiffres de l'appli par ceux de la montre dès que Strava les a.
+          void loadConfig().then((c) => (isConfigured(c) ? syncAfterRun(c) : undefined)).catch(() => undefined);
         },
       },
     ]);
@@ -521,6 +528,7 @@ function SettingsScreen({ config, onSave }: { config: Config; onSave: (c: Config
         </View>
         <Switch value={other === 'pause'} onValueChange={toggleOther} trackColor={{ true: C.yellow, false: C.line }} thumbColor="#fff" />
       </View>
+      <StravaCard config={config} />
       <Text style={styles.section}>Connexion</Text>
       <View style={styles.card}>
         <Field label="URL Supabase" value={draft.supabaseUrl} onChange={(supabaseUrl) => setDraft({ ...draft, supabaseUrl })} />
@@ -529,6 +537,76 @@ function SettingsScreen({ config, onSave }: { config: Config; onSave: (c: Config
         <Button label="Enregistrer" onPress={save} />
       </View>
     </View>
+  );
+}
+
+function StravaCard({ config }: { config: Config }) {
+  const [st, setSt] = useState<StravaState>({ clientId: '', clientSecret: '' });
+  const [id, setId] = useState('');
+  const [secret, setSecret] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void getStrava().then((s) => {
+      setSt(s);
+      setId(s.clientId);
+      setSecret(s.clientSecret);
+    });
+  }, []);
+  const connected = isStravaConnected(st);
+  const run = async (fn: () => Promise<string>) => {
+    setBusy(true);
+    try {
+      const msg = await fn();
+      if (msg) Alert.alert('Strava', msg);
+    } catch (e) {
+      Alert.alert('Strava', e instanceof Error ? e.message : String(e));
+    }
+    setSt(await getStrava());
+    setBusy(false);
+  };
+  const connect = () =>
+    run(async () => {
+      await connectStrava(id, secret);
+      if (!isConfigured(config)) return 'Connecté.';
+      const r = await syncFromStrava(config, 30);
+      return `Connecté. ${r.updated} sortie(s) mise(s) à jour, ${r.added} ajoutée(s).`;
+    });
+  const syncNow = () =>
+    run(async () => {
+      const r = await syncFromStrava(config, 30);
+      return r.updated || r.added ? `${r.updated} sortie(s) mise(s) à jour, ${r.added} ajoutée(s).` : 'Tout est déjà à jour.';
+    });
+  return (
+    <>
+      <Text style={styles.section}>Strava</Text>
+      <View style={styles.card}>
+        {connected ? (
+          <>
+            <Text style={styles.text}>Connecté{st.athlete ? ` · ${st.athlete}` : ''}</Text>
+            <Text style={styles.small}>
+              Après « Terminer », les chiffres de ta montre (temps en mouvement, FC, dénivelé, km par km) remplacent ceux de l'appli. Les sorties faites sans l'appli s'ajoutent à l'historique.
+              {st.lastSyncAt ? ` Dernière mise à jour : ${new Date(st.lastSyncAt).toLocaleString('fr-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.` : ''}
+            </Text>
+            {busy ? <ActivityIndicator color={C.yellow} style={{ marginTop: 12 }} /> : (
+              <View style={[styles.row, { marginTop: 12 }]}>
+                <Pressable style={styles.pill} onPress={syncNow}><Text style={styles.pillText}>Mettre à jour</Text></Pressable>
+                <Pressable style={styles.pill} onPress={() => run(async () => { await disconnectStrava(); return ''; })}><Text style={styles.pillText}>Déconnecter</Text></Pressable>
+              </View>
+            )}
+          </>
+        ) : (
+          <>
+            <Text style={styles.small}>
+              Sur strava.com/settings/api, crée une application (domaine de rappel : localhost), puis colle ici son identifiant et son secret.
+            </Text>
+            <View style={{ height: 10 }} />
+            <Field label="Identifiant client (Client ID)" value={id} onChange={setId} />
+            <Field label="Secret client" value={secret} onChange={setSecret} secure />
+            {busy ? <ActivityIndicator color={C.yellow} /> : <Button label="Connecter Strava" onPress={connect} />}
+          </>
+        )}
+      </View>
+    </>
   );
 }
 
