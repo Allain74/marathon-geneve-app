@@ -6,7 +6,7 @@ import { Config } from './config';
 
 /** Messages téléchargés sur le téléphone : la course n'a pas besoin de réseau pour les jouer. */
 export type Target = 'marathon' | 'training';
-export type LocalVoice = { id: string; author: string; km: number; note: string | null; uri: string; target: Target };
+export type LocalVoice = { id: string; author: string; km: number; note: string | null; uri: string; target: Target; raceDate?: string | null };
 
 const KEY = 'voices.v1';
 
@@ -48,8 +48,18 @@ export async function resetTrainingPlayed(): Promise<void> {
 }
 
 /** Messages prévus pour une course : le marathon, ou les messages d'entraînement pas encore joués. */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** Course : seulement les messages pour la course du jour (sans date = marathon). Entraînement : ceux pas encore joués. */
 export function voicesFor(voices: LocalVoice[], target: Target, trainingPlayed: string[]): LocalVoice[] {
-  return voices.filter((v) => v.target === target && (target === 'marathon' || !trainingPlayed.includes(v.id)));
+  if (target === 'marathon') {
+    const day = today();
+    return voices.filter((v) => v.target === 'marathon' && (v.raceDate ?? '2027-05-09') === day);
+  }
+  return voices.filter((v) => v.target === target && !trainingPlayed.includes(v.id));
 }
 
 /** Récupère la liste des messages et télécharge les nouveaux fichiers audio. */
@@ -65,7 +75,7 @@ export async function syncVoices(c: Config): Promise<{ voices: LocalVoice[]; fai
       if (!file.exists) {
         await File.downloadFileAsync(audioPublicUrl(c, m.audio_path), file, { idempotent: true });
       }
-      out.push({ id: m.id, author: m.author, km: Number(m.km), note: m.note, uri: file.uri, target: m.target ?? 'marathon' });
+      out.push({ id: m.id, author: m.author, km: Number(m.km), note: m.note, uri: file.uri, target: m.target ?? 'marathon', raceDate: m.race_date ?? null });
     } catch {
       failed += 1;
     }

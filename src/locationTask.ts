@@ -12,9 +12,13 @@ import { addTrainingPlayed, configureAudio, enqueue, getLocalVoices, getTraining
  */
 export const LOCATION_TASK = 'vers-geneve-gps';
 const LIVE_PUSH_EVERY_MS = 20_000;
-/** Pendant la course, nouveaux messages récupérés toutes les 2 min (s'il y a du réseau). */
+/**
+ * Pendant la course, nouveaux messages récupérés à chaque km passé (les proches peuvent
+ * déposer un message pour le km actuel + 2), et au moins toutes les 2 min en secours.
+ */
 const SYNC_EVERY_MS = 120_000;
 let lastSyncAt = 0;
+let lastSyncKm = 0;
 let syncing = false;
 
 let pushing = false;
@@ -48,15 +52,16 @@ async function processLocations(locations: Location.LocationObject[]): Promise<v
   s = await triggerVoices(s);
   await setRun(s);
   void pushLiveIfDue();
-  void syncDuringRun();
+  void syncDuringRun(Math.floor(triggerDistanceM(s) / 1000));
 }
 
 /**
  * Récupère les messages déposés pendant la course. Un message dont le km est déjà passé
  * est joué tout de suite : les proches peuvent encourager en direct.
  */
-async function syncDuringRun(): Promise<void> {
-  if (syncing || Date.now() - lastSyncAt < SYNC_EVERY_MS) return;
+async function syncDuringRun(km: number): Promise<void> {
+  if (syncing || (km <= lastSyncKm && Date.now() - lastSyncAt < SYNC_EVERY_MS)) return;
+  lastSyncKm = km;
   const c = await loadConfig();
   if (!isConfigured(c)) return;
   syncing = true;
@@ -126,6 +131,7 @@ export async function startRun(title: string, testMultiplier: number, target: Ta
     // Dernière récupération des messages avant le départ (10 s max, sinon on part avec ce qu'on a).
     await Promise.race([syncVoices(c).catch(() => null), new Promise((r) => setTimeout(r, 10_000))]);
     lastSyncAt = Date.now();
+    lastSyncKm = 0;
   }
   let runId: string | null = null;
   if (isConfigured(c)) {
