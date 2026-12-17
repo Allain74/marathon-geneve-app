@@ -190,6 +190,9 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
       <form id="form">
         <label for="author">Ton prénom</label>
         <input id="author" maxlength="60" required autocomplete="given-name">
+        <label for="email">Ton e-mail <span class="muted" style="font-weight:400">(facultatif)</span></label>
+        <input id="email" type="email" maxlength="200" autocomplete="email" inputmode="email" placeholder="pour être prévenu au départ de ses courses">
+        <p class="kmNote" style="margin-top:6px">Tu recevras un e-mail « Allain vient de partir, suivez-le en direct » au départ de chacune de ses courses (pas des entraînements). Désinscription en un clic.</p>
         <span class="lbl" id="forLabel">Pour quelle course ?</span>
         <div class="seg" role="radiogroup" aria-labelledby="forLabel">
           <button type="button" role="radio" data-target="live" aria-checked="false" class="nowBtn" hidden>● Maintenant, pendant qu'il court<small id="liveNowTxt"></small></button>
@@ -324,6 +327,15 @@ const TABS = ['messages', 'direct', 'historique', 'calendrier'];
 let tab = 'messages';
 function showTab() {
   const h = location.hash.slice(1);
+  if (h.startsWith('stop=')) {
+    // Lien « ne plus recevoir ces alertes » du mail.
+    const t = h.slice(5);
+    history.replaceState(null, '', location.pathname + '#messages');
+    fetch(base + '/rest/v1/rpc/unsubscribe', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }), body: JSON.stringify({ t }) })
+      .then((r) => r.json()).then((ok) => showMsg(ok ? 'C’est fait : tu ne recevras plus les alertes de départ.' : 'Tu étais déjà désinscrit.', false))
+      .catch(() => showMsg('Désinscription impossible pour le moment, réessaie plus tard.', true));
+    return showTab();
+  }
   tab = TABS.includes(h) ? h : 'messages';
   TABS.forEach((t) => { $('v-' + t).hidden = t !== tab; });
   document.querySelectorAll('.tabs a').forEach((a) => a.setAttribute('aria-selected', a.dataset.tab === tab));
@@ -567,7 +579,14 @@ $('form').addEventListener('submit', async (ev) => {
       body: JSON.stringify({ author, km, target: sendTarget, audio_path: path, note: note || null, ...(sendTarget === 'marathon' ? { race_date: raceDate } : {}) }),
     });
     if (!ins.ok) throw new Error('message : ' + ins.status);
-    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'live' ? 'pendant sa course en cours, ' : target === 'marathon' ? 'pendant « ' + nextRace().title + ' », ' : 'pendant son prochain entraînement, ') + 'au km ' + km + '.', false);
+    const email = $('email').value.trim();
+    let subscribed = false;
+    if (email) {
+      // Déjà inscrit (409) = pas grave.
+      const sub = await fetch(base + '/rest/v1/subscribers', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }), body: JSON.stringify({ email, name: author }) }).catch(() => null);
+      subscribed = !!sub && (sub.ok || sub.status === 409);
+    }
+    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'live' ? 'pendant sa course en cours, ' : target === 'marathon' ? 'pendant « ' + nextRace().title + ' », ' : 'pendant son prochain entraînement, ') + 'au km ' + km + '.' + (subscribed ? ' Tu seras prévenu par e-mail au départ de ses courses.' : ''), false);
     blob = null; $('preview').hidden = true; $('recTime').textContent = '';
     $('recState').textContent = 'Touche le micro pour enregistrer';
     buildKms();
