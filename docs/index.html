@@ -309,7 +309,7 @@ function renderCal() {
       return `<button type="button" data-date="${s.date}" data-i="${sessions.indexOf(s)}" class="sess${isNext ? ' next' : ''}${race ? ' race' : ''}">
         <div class="date"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
         <div><span class="chip ${typeClass(s.type)}">${esc(s.type)}</span>${isNext ? `<span class="nextTag">${s.date === today ? "AUJOURD'HUI" : 'PROCHAINE'}</span>` : ''}<strong style="display:block;margin-top:4px">${esc(s.title)}</strong><p>${esc(s.paces)}</p></div>
-        <div class="km">${String(s.km).replace('.', ',')} km</div></button>`;
+        <div class="km">${s.km == null ? '' : String(s.km).replace('.', ',') + ' km'}</div></button>`;
     }).join('') + '</div>').join('');
 }
 // ---------- Détail d'une séance ----------
@@ -342,7 +342,7 @@ function openSess(s) {
     <div class="top"><div><span class="chip ${typeClass(s.type)}">${esc(s.type)}</span><span class="muted">${DAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]} · ${when}</span></div>
     <button type="button" class="close" aria-label="Fermer">×</button></div>
     <h2>${esc(s.title)}</h2>
-    <div class="big"><div><b>${String(s.km).replace('.', ',')} km</b><span>distance prévue</span></div><div><b>Sem. ${weekNo(s.date)}</b><span>${esc(phaseOf(s.date))}</span></div></div>
+    <div class="big"><div><b>${s.km == null ? '–' : String(s.km).replace('.', ',') + ' km'}</b><span>distance prévue</span></div><div><b>Sem. ${weekNo(s.date)}</b><span>${esc(phaseOf(s.date))}</span></div></div>
     <h3>Objectif de la séance</h3><p>${esc(GOALS[s.type] || 'Séance du plan.')}</p>
     ${s.paces ? `<h3>Allures et repères</h3><p>${esc(s.paces)}</p>` : ''}
     <h3>Pour l'encourager</h3><p>${race || s === upcoming().find((x) => x.type !== 'Course') ? `<a href="#messages" class="toMsg">Laisse-lui un message vocal</a> qu'il entendra pendant cette ${race ? 'course' : 'séance'}.` : 'Les messages vocaux sont ouverts pour sa prochaine séance et sa prochaine course.'}</p>
@@ -354,7 +354,11 @@ function openSess(s) {
 }
 $('cal').addEventListener('click', (e) => { const b = e.target.closest('button.sess'); if (b) openSess(sessions[Number(b.dataset.i)]); });
 $('sessDlg').addEventListener('click', (e) => { if (e.target.id === 'sessDlg') e.target.close(); });
-fetch('seances.json').then((r) => r.json()).then((d) => {
+// Calendrier : Supabase (mis à jour automatiquement depuis son plan), sinon la copie seances.json.
+const loadSessions = () => (configured ? api('/rest/v1/sessions?select=date,type,title,km,paces&order=date.asc') : Promise.reject())
+  .then((d) => (Array.isArray(d) && d.length ? d.map((x) => ({ ...x, date: String(x.date).slice(0, 10), km: x.km == null ? null : Number(x.km) })) : Promise.reject()))
+  .catch(() => fetch('seances.json').then((r) => r.json()));
+loadSessions().then((d) => {
   sessions = d;
   const n = upcoming()[0];
   if (n) {
