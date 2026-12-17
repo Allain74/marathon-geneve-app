@@ -320,7 +320,7 @@ body.runlive .tabs{top:calc(var(--bh,0px) + 8px)}
         <p class="muted" id="pLeft"></p>
         <div class="prepGrid">
           <div><b id="pBest">–</b><span id="pBestLbl">meilleure semaine</span></div>
-          <div><b id="pStreak">–</b><span>semaines tenues d'affilée</span></div>
+          <div><b id="pStreak">–</b><span id="pStreakLbl">semaines tenues d'affilée</span></div>
         </div>
       </div>
       <div class="totals">
@@ -1029,17 +1029,19 @@ async function loadHistory() {
     $('runs').innerHTML = '<p class="muted">Connexion impossible.</p>';
   }
 }
-// Jauge de la prépa : km faits depuis le 14 déc. face au plan, meilleure semaine, série de semaines tenues (≥ 90 % du prévu).
+// Jauge de la prépa : km faits depuis le 1er déc. face au plan, meilleure semaine, série de semaines tenues (≥ 90 % du prévu).
 const PLAN_START = '2026-12-14';
 function mondayOf(d) { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return ymd(m); }
 function renderPrep(done) {
-  const runs = done.filter((r) => ymd(new Date(r.started_at)) >= PLAN_START);
+  // Toutes ses sorties depuis le 1er décembre comptent ; l'objectif = déjà fait avant le plan + km prévus au plan.
+  const runs = done.filter((r) => ymd(new Date(r.started_at)) >= '2026-12-01');
   const plan = sessions.filter((s) => s.date >= PLAN_START && s.type !== 'Renfo' && s.km);
-  const planTot = plan.length > 30 ? Math.round(plan.reduce((n, s) => n + Number(s.km), 0)) : 760;
+  const before = runs.filter((r) => ymd(new Date(r.started_at)) < PLAN_START).reduce((n, r) => n + Number(r.distance_m), 0) / 1000;
+  const planTot = Math.round(before + (plan.length > 30 ? plan.reduce((n, s) => n + Number(s.km), 0) : 760));
   const km = runs.reduce((n, r) => n + Number(r.distance_m), 0) / 1000;
   $('prep').hidden = false;
   $('pDone').textContent = Math.round(km);
-  $('pOf').textContent = '/ ' + planTot + ' km prévus';
+  $('pOf').textContent = '/ ' + planTot + ' km d’ici le marathon';
   $('pBar').style.width = Math.min(100, km / planTot * 100).toFixed(1) + '%';
   $('pLeft').textContent = Math.round(km / planTot * 100) + ' % du chemin · encore ' + Math.max(0, Math.round(planTot - km)) + ' km avant le départ';
   const wk = {}, wp = {};
@@ -1052,7 +1054,10 @@ function renderPrep(done) {
   let streak = held(cur) ? 1 : 0;
   const d = parseDay(cur); d.setDate(d.getDate() - 7);
   while (ymd(d) >= PLAN_START && held(ymd(d))) { streak++; d.setDate(d.getDate() - 7); }
-  $('pStreak').textContent = streak;
+  // Tant qu'aucune semaine du plan n'est terminée, on n'affiche pas un « 0 » décourageant.
+  const firstWeekDone = mondayOf(new Date()) > mondayOf(parseDay(PLAN_START));
+  $('pStreak').textContent = streak || !firstWeekDone ? streak || 'En cours' : 0;
+  $('pStreakLbl').textContent = streak || firstWeekDone ? "semaines tenues d'affilée" : '1re semaine du plan';
 }
 $('runs').addEventListener('click', async (e) => {
   const rb = e.target.closest('[data-react]');
