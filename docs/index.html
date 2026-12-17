@@ -134,10 +134,15 @@ dialog#sessDlg::backdrop{background:rgba(0,0,0,.6)}
 .dlg p{margin:0;line-height:1.5}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
 [hidden]{display:none!important}
+.liveBanner{position:sticky;top:0;z-index:2000;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;background:var(--red);color:#fff;text-decoration:none;padding:14px 16px;font-size:18px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.4);border-bottom:3px solid #fff}
+.liveBanner b{font-size:clamp(18px,5vw,24px);font-weight:900;text-transform:uppercase;letter-spacing:.02em}
+.liveBanner span:last-child{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.liveBanner .pulse{width:14px;height:14px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<a href="#direct" id="liveBanner" class="liveBanner" hidden><span class="pulse"></span><b>Allain est en train de courir</b><span>Suivez-le en direct →</span></a>
 <header>
   <div class="hwrap">
     <div>
@@ -686,9 +691,16 @@ setInterval(() => { if (tab === 'direct' && !pinnedRun) refreshLive(); }, 15000)
 // Pastille rouge sur l'onglet Direct quand une course est en cours.
 async function checkLive() {
   if (!configured) return;
-  try { const r = await api('/rest/v1/runs?select=id&status=eq.live&limit=1'); $('tabDot').hidden = !r.length; } catch (e) {}
+  try {
+    const r = await api('/rest/v1/runs?select=id,last_at&status=eq.live&limit=1');
+    // Bandeau seulement si la position date de moins de 15 min (course oubliée ouverte = pas de bandeau).
+    const on = r.length > 0 && (!r[0].last_at || Date.now() - Date.parse(r[0].last_at) < 15 * 60000);
+    $('tabDot').hidden = !r.length;
+    $('liveBanner').hidden = !on;
+  } catch (e) {}
 }
-checkLive(); setInterval(checkLive, 60000);
+checkLive(); setInterval(checkLive, 30000);
+$('liveBanner').addEventListener('click', () => { pinnedRun = null; window.scrollTo(0, 0); });
 
 // ---------- Historique ----------
 async function loadHistory() {
