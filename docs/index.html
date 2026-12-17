@@ -85,6 +85,26 @@ audio{width:100%;margin-top:12px}
 .card2{background:var(--card2);border-radius:18px;padding:14px 16px;margin-top:14px}
 .card2 h3{margin:0 0 10px;font-size:17px}
 .spHead{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:6px}
+.prep .prepNum{display:flex;align-items:baseline;gap:8px}
+.prep .prepNum b{font-size:clamp(34px,10vw,48px);color:var(--yellow);font-variant-numeric:tabular-nums;line-height:1}
+.prep .prepNum span{color:var(--muted);font-size:16px}
+.bar.big{height:16px;margin:10px 0 6px}
+.prepGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.prepGrid div{background:var(--card);border-radius:14px;padding:10px 12px}
+.prepGrid b{display:block;font-size:22px}
+.prepGrid span{color:var(--muted);font-size:12px}
+.runitem{background:var(--card2);border-radius:16px;overflow:hidden}
+.runitem .runrow{margin:0;border-radius:0;background:transparent}
+.reacts{display:flex;gap:8px;padding:0 12px 12px 76px}
+.reacts button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:99px;min-height:36px;padding:4px 12px;font-size:15px;font-weight:700}
+.reacts button.done{border-color:var(--yellow);background:#3a3218}
+.card2.race{border:2px solid var(--red)}
+.eta{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.eta b{font-size:clamp(40px,12vw,56px);color:var(--yellow);font-variant-numeric:tabular-nums;line-height:1}
+.eta span{color:var(--muted)}
+.cp{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cp b{font-size:18px}.cp.past{opacity:.5}.cp.next b{color:var(--yellow)}
+.cpi{background:var(--red);color:#fff;border:2px solid #fff;border-radius:10px;font:800 11px/1.2 Archivo,system-ui,sans-serif;text-align:center;padding:3px 4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .sp.fast .bar i{background:var(--yellow)}.sp.best b{color:var(--yellow)}
 .g{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
 .bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:99px}
@@ -207,6 +227,13 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
           <div><b id="sPace">–</b><span>allure /km</span></div>
         </div>
         <div class="extra" id="extra" hidden></div>
+        <div id="raceBox" class="card2 race" hidden>
+          <h3>Arrivée estimée</h3>
+          <div class="eta"><b id="rEta">–</b><span id="rEtaSub"></span></div>
+          <h3 style="margin-top:14px">Points de passage</h3>
+          <p class="muted" style="margin:0 0 6px;font-size:13px">Heures estimées d'après son allure moyenne : venez l'encourager !</p>
+          <div id="rCps"></div>
+        </div>
         <div id="goal" class="card2" hidden>
           <h3>Objectif et réalisé</h3>
           <p id="gNote" class="muted"></p>
@@ -227,6 +254,16 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
     <section>
       <h2>Historique</h2>
       <p class="lead">Toutes ses sorties depuis décembre. Touche une sortie pour voir son tracé et ses data.</p>
+      <div class="prep card2" id="prep" hidden>
+        <h3>La prépa</h3>
+        <div class="prepNum"><b id="pDone">–</b><span id="pOf"></span></div>
+        <div class="bar big"><i id="pBar" style="width:0"></i></div>
+        <p class="muted" id="pLeft"></p>
+        <div class="prepGrid">
+          <div><b id="pBest">–</b><span id="pBestLbl">meilleure semaine</span></div>
+          <div><b id="pStreak">–</b><span>semaines tenues d'affilée</span></div>
+        </div>
+      </div>
       <div class="totals">
         <div><b id="tRuns">–</b><span>sorties</span></div>
         <div><b id="tKm">–</b><span>km</span></div>
@@ -369,6 +406,7 @@ const loadSessions = () => (configured ? api('/rest/v1/sessions?select=date,type
   .catch(() => fetch('seances.json').then((r) => r.json()));
 loadSessions().then((d) => {
   sessions = d;
+  if (tab === 'historique') loadHistory();
   const n = upcoming()[0];
   if (n) {
     const d = parseDay(n.date), today = ymd(new Date());
@@ -603,6 +641,86 @@ function decorate() {
     d += seg;
   }
 }
+// ---------- Courses : arrivée estimée et points de passage ----------
+function raceKmOf(run) {
+  const day = ymd(new Date(run.started_at));
+  const s = (sessions || []).find((x) => x.date === day && x.type === 'Course');
+  if (run.title === 'Marathon de Genève' || (s && /marathon de gen/i.test(s.title))) return 42.195;
+  return s && s.km ? Number(s.km) : null;
+}
+function checkpointsFor(km) {
+  const pts = [];
+  for (let k = 5; k < km - 0.5; k += 5) pts.push(k);
+  if (km > 20 && km < 43) pts.push(21.1);
+  pts.sort((a, b) => a - b).push(km);
+  return [...new Set(pts)];
+}
+// Heure de passage réelle à une distance, d'après les points GPS reçus.
+function passTime(m) {
+  for (let i = 1; i < allPts.length; i++) {
+    const a = allPts[i - 1], b = allPts[i], da = Number(a.distance_m), db = Number(b.distance_m);
+    if (db >= m && db > da) return Date.parse(a.t) + (m - da) / (db - da) * (Date.parse(b.t) - Date.parse(a.t));
+  }
+  return null;
+}
+const hhmm = (t) => new Date(t).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' });
+let course = { date: null, line: null, pts: null, markers: null };
+async function loadCourse(date) {
+  // Tracé officiel facultatif : docs/parcours/AAAA-MM-JJ.json = [[lat, lng], …].
+  if (course.date === date || !map) return;
+  course.date = date;
+  if (course.line) { course.line.remove(); course.line = null; }
+  if (course.markers) { course.markers.remove(); course.markers = null; }
+  course.pts = null;
+  try {
+    const r = await fetch('parcours/' + date + '.json');
+    if (!r.ok) return;
+    course.pts = (await r.json()).map((p) => L.latLng(p[0], p[1]));
+    course.line = L.polyline(course.pts, { color: '#fff', weight: 4, opacity: 0.8, dashArray: '2 8' }).addTo(map);
+    casing.bringToFront(); line.bringToFront();
+    course.markers = L.layerGroup().addTo(map);
+  } catch (e) {}
+}
+function pointAlong(pts, m) {
+  let d = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const seg = map.distance(pts[i - 1], pts[i]);
+    if (d + seg >= m) { const f = (m - d) / seg; return L.latLng(pts[i - 1].lat + f * (pts[i].lat - pts[i - 1].lat), pts[i - 1].lng + f * (pts[i].lng - pts[i - 1].lng)); }
+    d += seg;
+  }
+  return pts[pts.length - 1];
+}
+function renderRace(run, dist, elapsedMs) {
+  const km = raceKmOf(run);
+  const live = run.status === 'live';
+  $('raceBox').hidden = !(live && km);
+  if (!live || !km) return;
+  const pace = dist > 300 ? elapsedMs / dist : null; // ms par mètre
+  const start = Date.parse(run.started_at);
+  if (!pace) { $('rEta').textContent = '–'; $('rEtaSub').textContent = 'calcul après les premières centaines de mètres'; }
+  else {
+    const eta = Date.now() + (km * 1000 - dist) * pace, tot = eta - start;
+    $('rEta').textContent = hhmm(eta);
+    $('rEtaSub').textContent = 'temps final estimé ' + fmtTime(tot) + ' · ' + fmtP(pace) + ' /km';
+  }
+  const cps = checkpointsFor(km);
+  const next = cps.find((k) => k * 1000 > dist);
+  $('rCps').innerHTML = cps.map((k) => {
+    const m = k * 1000, past = m <= dist;
+    const t = past ? passTime(m) : pace ? Date.now() + (m - dist) * pace : null;
+    const name = k === km ? 'Arrivée' : k === 21.1 ? 'Semi' : 'km ' + k;
+    return `<div class="cp${past ? ' past' : ''}${k === next ? ' next' : ''}"><span>${name}</span><span class="muted">${past ? 'passé' : k === next ? 'prochain point' : ''}</span><b>${t ? hhmm(t) : '–'}</b></div>`;
+  }).join('');
+  loadCourse(ymd(new Date(start))).then(() => {
+    if (!map || !course.pts || !course.markers) return;
+    course.markers.clearLayers();
+    cps.forEach((k) => {
+      const m = k * 1000; if (m <= dist) return;
+      const t = pace ? Date.now() + (m - dist) * pace : null;
+      L.marker(pointAlong(course.pts, m), { icon: L.divIcon({ className: 'cpi', html: (k === km ? 'Arrivée' : k === 21.1 ? 'Semi' : 'km ' + k) + (t ? '<br>' + hhmm(t) : ''), iconSize: [58, 30] }), interactive: false }).addTo(course.markers);
+    });
+  });
+}
 function decodePoly(str) {
   const pts = []; let i = 0, lat = 0, lng = 0;
   while (i < str.length) {
@@ -679,6 +797,8 @@ async function refreshLive() {
     const end = live ? Date.now() : Date.parse(run.ended_at || run.last_at || run.started_at);
     const elapsed = !live && run.moving_s ? run.moving_s * 1000 : end - runStartT, dist = Number(run.distance_m) || 0;
     renderExtra(run);
+    initMap();
+    try { renderRace(run, dist, elapsed); } catch (e) {}
     $('sDist').textContent = (dist / 1000).toFixed(2);
     $('sTime').textContent = fmtTime(elapsed);
     $('sPace').textContent = paceOf(elapsed, dist);
@@ -706,6 +826,7 @@ async function refreshLive() {
     if (Array.isArray(pts) && pts.length) {
       const first = lastCount === 0;
       lastCount += pts.length; allPts = allPts.concat(pts); renderSplits();
+      try { renderRace(run, dist, elapsed); } catch (e) {}
       pts.forEach((p) => line.addLatLng([p.lat, p.lng]));
       decorate();
       const lp = pts[pts.length - 1];
@@ -748,18 +869,62 @@ async function loadHistory() {
     $('tRuns').textContent = done.length;
     $('tKm').textContent = totKm.toFixed(1).replace('.', ',');
     $('tTime').textContent = Math.floor(totMs / 3600000) + ' h ' + String(Math.round(totMs / 60000) % 60).padStart(2, '0');
+    renderPrep(done);
+    let counts = {};
+    try {
+      const rx = await api('/rest/v1/reactions?select=run_id,emoji&limit=10000');
+      rx.forEach((x) => { const c = counts[x.run_id] || (counts[x.run_id] = { clap: 0, fire: 0 }); c[x.emoji]++; });
+    } catch (e) { counts = null; }
+    const mine = JSON.parse(localStorage.getItem('om.reacts') || '{}');
     $('runs').innerHTML = done.length ? done.map((r) => {
       const d = new Date(r.started_at), ms = dur(r), m = Number(r.distance_m);
-      return `<button type="button" class="runrow" data-id="${esc(r.id)}">
+      const c = (counts && counts[r.id]) || { clap: 0, fire: 0 };
+      const rb = (e, ico) => `<button type="button" class="${mine[r.id + e] ? 'done' : ''}" data-react="${e}" data-run="${esc(r.id)}" aria-label="${e === 'clap' ? 'Bravo' : 'En feu'}">${ico} <span>${c[e] || ''}</span></button>`;
+      return `<div class="runitem"><button type="button" class="runrow" data-id="${esc(r.id)}">
         <div class="date"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
         <div><strong>${esc(r.title || 'Sortie')}${r.status === 'live' ? ' <span class="live">EN COURS</span>' : ''}</strong><span class="muted">${fmtTime(ms)} · ${paceOf(ms, m)} /km${r.avg_hr ? ' · ' + r.avg_hr + ' bpm' : ''}</span></div>
-        <div class="km">${(m / 1000).toFixed(2).replace('.', ',')}<small>km</small></div></button>`;
+        <div class="km">${(m / 1000).toFixed(2).replace('.', ',')}<small>km</small></div></button>
+        ${counts && r.status !== 'live' ? `<div class="reacts">${rb('clap', '👏')}${rb('fire', '🔥')}</div>` : ''}</div>`;
     }).join('') : '<p class="muted">Aucune sortie enregistrée pour l’instant.</p>';
   } catch (e) {
     $('runs').innerHTML = '<p class="muted">Connexion impossible.</p>';
   }
 }
-$('runs').addEventListener('click', (e) => {
+// Jauge de la prépa : km faits depuis le 14 déc. face au plan, meilleure semaine, série de semaines tenues (≥ 90 % du prévu).
+const PLAN_START = '2026-12-14';
+function mondayOf(d) { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return ymd(m); }
+function renderPrep(done) {
+  const runs = done.filter((r) => ymd(new Date(r.started_at)) >= PLAN_START);
+  const plan = sessions.filter((s) => s.date >= PLAN_START && s.type !== 'Renfo' && s.km);
+  const planTot = plan.length > 30 ? Math.round(plan.reduce((n, s) => n + Number(s.km), 0)) : 760;
+  const km = runs.reduce((n, r) => n + Number(r.distance_m), 0) / 1000;
+  $('prep').hidden = false;
+  $('pDone').textContent = Math.round(km);
+  $('pOf').textContent = '/ ' + planTot + ' km prévus';
+  $('pBar').style.width = Math.min(100, km / planTot * 100).toFixed(1) + '%';
+  $('pLeft').textContent = Math.round(km / planTot * 100) + ' % du chemin · encore ' + Math.max(0, Math.round(planTot - km)) + ' km avant le départ';
+  const wk = {}, wp = {};
+  runs.forEach((r) => { const k = mondayOf(new Date(r.started_at)); wk[k] = (wk[k] || 0) + Number(r.distance_m) / 1000; });
+  plan.forEach((s) => { const k = mondayOf(parseDay(s.date)); wp[k] = (wp[k] || 0) + Number(s.km); });
+  const best = Object.entries(wk).sort((a, b) => b[1] - a[1])[0];
+  if (best) { const d = parseDay(best[0]); $('pBest').textContent = best[1].toFixed(1).replace('.', ',') + ' km'; $('pBestLbl').textContent = 'meilleure semaine (' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ')'; }
+  const held = (k) => (wk[k] || 0) >= 0.9 * (wp[k] || 0) && (wp[k] || 0) > 0;
+  const cur = mondayOf(new Date());
+  let streak = held(cur) ? 1 : 0;
+  const d = parseDay(cur); d.setDate(d.getDate() - 7);
+  while (ymd(d) >= PLAN_START && held(ymd(d))) { streak++; d.setDate(d.getDate() - 7); }
+  $('pStreak').textContent = streak;
+}
+$('runs').addEventListener('click', async (e) => {
+  const rb = e.target.closest('[data-react]');
+  if (rb) {
+    const k = rb.dataset.run + rb.dataset.react, mine = JSON.parse(localStorage.getItem('om.reacts') || '{}');
+    if (mine[k]) return; // une réaction de chaque sorte par sortie et par téléphone
+    mine[k] = 1; localStorage.setItem('om.reacts', JSON.stringify(mine));
+    rb.classList.add('done'); const n = rb.querySelector('span'); n.textContent = (Number(n.textContent) || 0) + 1;
+    fetch(base + '/rest/v1/reactions', { method: 'POST', headers: hdr({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }), body: JSON.stringify({ run_id: rb.dataset.run, emoji: rb.dataset.react }) }).catch(() => {});
+    return;
+  }
   const b = e.target.closest('[data-id]'); if (!b) return;
   pinnedRun = b.dataset.id; resetLive();
   location.hash = 'direct';

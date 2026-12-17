@@ -15,9 +15,10 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Config, defaultConfig, isConfigured, loadConfig, saveConfig } from './src/config';
 import { formatDuration, formatPace } from './src/geo';
 import { startRun, stopRun } from './src/locationTask';
+import { fetchReactions, RunReactions } from './src/api';
 import { connectStrava, disconnectStrava, getStrava, isStravaConnected, StravaState, syncAfterRun, syncFromStrava } from './src/strava';
 import { emptyRun, getRun, RunState, setRun, subscribeRun, triggerDistanceM } from './src/runState';
-import { enqueue, getLocalVoices, getOtherAudio, OtherAudio, setOtherAudio, getTrainingPlayed, LocalVoice, resetTrainingPlayed, subscribeVoices, syncVoices, voicesFor } from './src/voices';
+import { enqueue, getLocalVoices, getOtherAudio, OtherAudio, setOtherAudio, getTrainingPlayed, LocalVoice, resetTrainingPlayed, getRevealed, subscribeVoices, syncVoices, voicesFor } from './src/voices';
 
 type Tab = 'course' | 'messages' | 'reglages';
 
@@ -84,6 +85,7 @@ export default function App() {
         </View>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {tab === 'course' && <RunScreen run={run} voices={voices} configured={isConfigured(config)} />}
+          {tab === 'course' && !run.active && isConfigured(config) && <ReactionsCard config={config} />}
           {tab === 'messages' && <MessagesScreen config={config} voices={voices} onVoices={setVoices} run={run} />}
           {tab === 'reglages' && <SettingsScreen config={config} onSave={setConfig} />}
         </ScrollView>
@@ -94,6 +96,31 @@ export default function App() {
         </SafeAreaView>
       </SafeAreaView>
     </SafeAreaProvider>
+  );
+}
+
+/** Compteur des 👏 / 🔥 laissés par les proches sur la page, sortie par sortie. */
+function ReactionsCard({ config }: { config: Config }) {
+  const [rows, setRows] = useState<RunReactions[] | null>(null);
+  useEffect(() => {
+    void fetchReactions(config).then(setRows).catch(() => setRows(null));
+  }, [config]);
+  if (!rows || !rows.length) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardLabel}>Réactions de tes proches</Text>
+      {rows.map((r) => (
+        <View key={r.id} style={[styles.row, { marginTop: 10 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.text} numberOfLines={1}>{r.title || 'Sortie'}</Text>
+            <Text style={styles.muted}>
+              {new Date(r.started_at).toLocaleDateString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' })} · {(r.distance_m / 1000).toFixed(1)} km
+            </Text>
+          </View>
+          <Text style={[styles.text, { fontSize: 17 }]}>👏 {r.clap}   🔥 {r.fire}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -262,9 +289,9 @@ function RunScreen({ run, voices, configured }: { run: RunState; voices: LocalVo
           <Text style={styles.cardLabel}>Prochain message</Text>
           {next ? (
             <View style={[styles.row, { marginTop: 8 }]}>
-              <Avatar name={next.author} />
+              <Avatar name={null} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.text}>{next.author}</Text>
+                <Text style={styles.text}>{SURPRISE}</Text>
                 <Text style={styles.muted}>au km {next.km}</Text>
               </View>
               <View style={styles.kmChip}>
@@ -324,8 +351,8 @@ function RunScreen({ run, voices, configured }: { run: RunState; voices: LocalVo
         </View>
         {planned.slice(0, 4).map((v) => (
           <View key={v.id} style={[styles.row, { marginTop: 10 }]}>
-            <Avatar name={v.author} small />
-            <Text style={[styles.text, { flex: 1 }]}>{v.author}</Text>
+            <Avatar name={null} small />
+            <Text style={[styles.text, { flex: 1 }]}>{SURPRISE}</Text>
             <Text style={styles.muted}>km {v.km}</Text>
           </View>
         ))}
@@ -389,13 +416,16 @@ function Stat({ label, value, color = C.text }: { label: string; value: string; 
   );
 }
 
-function Avatar({ name, small }: { name: string; small?: boolean }) {
+const SURPRISE = 'Message surprise';
+/** Avatar ; sans nom (message pas encore joué), un « ? » pour garder la surprise. */
+function Avatar({ name, small }: { name: string | null; small?: boolean }) {
   const palette = [C.yellow, C.red, '#4fb3ff', '#6fdc9c', '#c58bff'];
-  const color = palette[[...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % palette.length];
+  if (name == null) name = '?';
+  const color = name === '?' ? C.card2 : palette[[...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % palette.length];
   const size = small ? 28 : 40;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: C.bg, fontWeight: '800', fontSize: small ? 13 : 17 }}>{name.trim().charAt(0).toUpperCase()}</Text>
+      <Text style={{ color: name === '?' ? C.yellow : C.bg, fontWeight: '800', fontSize: small ? 13 : 17 }}>{name.trim().charAt(0).toUpperCase()}</Text>
     </View>
   );
 }
@@ -414,8 +444,10 @@ function MessagesScreen({
   const [syncing, setSyncing] = useState(false);
   const [status, setStatus] = useState('');
   const [trainingPlayed, setTrainingPlayed] = useState<string[]>([]);
+  const [revealed, setRevealed] = useState<string[]>([]);
   useEffect(() => {
     void getTrainingPlayed().then(setTrainingPlayed);
+    void getRevealed().then(setRevealed);
   }, [voices, run.playedIds.length]);
 
   const sync = useCallback(async () => {
@@ -457,21 +489,24 @@ function MessagesScreen({
             <Text style={[styles.small, { marginBottom: 12 }]}>Aucun pour l'instant.</Text>
           ) : (
             g.items.map((v) => {
-              const played = run.playedIds.includes(v.id) || trainingPlayed.includes(v.id);
+              const played = run.playedIds.includes(v.id) || revealed.includes(v.id) || trainingPlayed.includes(v.id);
               return (
-                <View key={v.id} style={[styles.card, styles.row, played && { opacity: 0.6 }]}>
-                  <Avatar name={v.author} />
+                // Nom et écoute seulement une fois le message joué en course : la surprise d'abord.
+                <View key={v.id} style={[styles.card, styles.row, !played && { opacity: 0.85 }]}>
+                  <Avatar name={played ? v.author : null} />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.text}>{v.author}</Text>
-                    {!!v.note && <Text style={styles.muted} numberOfLines={2}>{v.note}</Text>}
-                    <Text style={[styles.small, played && { color: C.ok }]}>{played ? 'Déjà joué' : `Au km ${v.km}`}</Text>
+                    <Text style={styles.text}>{played ? v.author : SURPRISE}</Text>
+                    {played && !!v.note && <Text style={styles.muted} numberOfLines={2}>{v.note}</Text>}
+                    <Text style={[styles.small, played && { color: C.ok }]}>{played ? 'Joué pendant ta sortie' : `Tu le découvriras au km ${v.km}`}</Text>
                   </View>
                   <View style={styles.kmChip}>
                     <Text style={styles.kmChipText}>km {v.km}</Text>
                   </View>
-                  <Pressable onPress={() => enqueue([v])} style={styles.play} accessibilityLabel={`Écouter le message de ${v.author}`}>
-                    <Text style={styles.playText}>▶</Text>
-                  </Pressable>
+                  {played && (
+                    <Pressable onPress={() => enqueue([v])} style={styles.play} accessibilityLabel={`Réécouter le message de ${v.author}`}>
+                      <Text style={styles.playText}>▶</Text>
+                    </Pressable>
+                  )}
                 </View>
               );
             })
@@ -479,7 +514,7 @@ function MessagesScreen({
         </View>
       ))}
       <Text style={styles.hint}>
-        Mis à jour tout seul à l'ouverture, au départ et toutes les 2 min en course. Un message reçu pour un km déjà passé est joué aussitôt.
+        Mis à jour tout seul à l'ouverture, au départ et à chaque km en course. Qui t'a écrit reste une surprise jusqu'à ce que le message soit joué. Un message reçu pour un km déjà passé est joué aussitôt.
       </Text>
       <Pressable
         onPress={async () => {

@@ -46,6 +46,27 @@ export function audioPublicUrl(c: Config, path: string): string {
   return `${baseUrl(c)}/storage/v1/object/public/voices/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
 
+export type RunReactions = { id: string; title: string | null; started_at: string; distance_m: number; clap: number; fire: number };
+
+/** Dernières sorties avec le nombre de 👏 et de 🔥 laissés par les proches sur la page. */
+export async function fetchReactions(c: Config, limit = 5): Promise<RunReactions[]> {
+  const runs = await request<{ id: string; title: string | null; started_at: string; distance_m: number }[]>(
+    c,
+    `/rest/v1/runs?select=id,title,started_at,distance_m&status=eq.done&distance_m=gt.0&order=started_at.desc&limit=${limit}`,
+  );
+  if (!runs.length) return [];
+  const rx = await request<{ run_id: string; emoji: 'clap' | 'fire' }[]>(
+    c,
+    `/rest/v1/reactions?select=run_id,emoji&run_id=in.(${runs.map((r) => r.id).join(',')})`,
+  ).catch(() => []);
+  return runs.map((r) => ({
+    ...r,
+    distance_m: Number(r.distance_m),
+    clap: rx.filter((x) => x.run_id === r.id && x.emoji === 'clap').length,
+    fire: rx.filter((x) => x.run_id === r.id && x.emoji === 'fire').length,
+  }));
+}
+
 export type Goal = { km: number | null; paceS: number | null; note: string };
 
 export async function createRun(c: Config, title: string, goal?: Goal): Promise<string> {

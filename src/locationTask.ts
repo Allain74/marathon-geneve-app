@@ -4,7 +4,7 @@ import { createRun, finishRun, Goal, pushLive } from './api';
 import { loadConfig, isConfigured } from './config';
 import { step } from './geo';
 import { emptyRun, getRun, RunState, setRun, triggerDistanceM } from './runState';
-import { addTrainingPlayed, configureAudio, enqueue, getLocalVoices, getTrainingPlayed, syncVoices, Target, voicesFor } from './voices';
+import { addRevealed, addTrainingPlayed, configureAudio, enqueue, getLocalVoices, getTrainingPlayed, syncVoices, Target, voicesFor } from './voices';
 
 /**
  * Tâche GPS en arrière-plan. Elle doit être définie au chargement de l'appli
@@ -88,6 +88,7 @@ async function triggerVoices(s: RunState): Promise<RunState> {
   if (!due.length) return s;
   enqueue(due);
   if (s.target === 'training') await addTrainingPlayed(due.map((v) => v.id));
+  await addRevealed(due.map((v) => v.id));
   return { ...s, playedIds: [...s.playedIds, ...due.map((v) => v.id)] };
 }
 

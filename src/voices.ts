@@ -43,6 +43,19 @@ export async function addTrainingPlayed(ids: string[]): Promise<void> {
   await AsyncStorage.setItem(DONE_KEY, JSON.stringify([...done]));
 }
 
+/** Messages déjà entendus en course : leur auteur est dévoilé (jamais effacé, même si on rejoue les messages). */
+const REVEALED_KEY = 'voices.revealed.v1';
+export async function getRevealed(): Promise<string[]> {
+  const raw = await AsyncStorage.getItem(REVEALED_KEY);
+  return raw ? (JSON.parse(raw) as string[]) : [];
+}
+export async function addRevealed(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const all = new Set(await getRevealed());
+  ids.forEach((id) => all.add(id));
+  await AsyncStorage.setItem(REVEALED_KEY, JSON.stringify([...all]));
+}
+
 export async function resetTrainingPlayed(): Promise<void> {
   await AsyncStorage.removeItem(DONE_KEY);
 }
