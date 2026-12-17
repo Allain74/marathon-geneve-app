@@ -1,4 +1,8 @@
 # Netlify : publie la page des proches (dossier docs), sans étape de compilation.
+# Offre gratuite : 300 crédits/mois, 15 par mise en ligne → ~20 mises en ligne par mois.
+# Netlify ne redéploie que si docs/ (ou ce fichier) a changé : les changements de l'appli
+# iPhone ne coûtent rien.
 [build]
   publish = "docs"
   command = ""
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- docs/ netlify.toml"
