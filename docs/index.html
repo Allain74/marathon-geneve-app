@@ -110,13 +110,17 @@ audio{width:100%;margin-top:12px}
 .cp{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .cp b{font-size:18px}.cp.past{opacity:.5}.cp.next b{color:var(--yellow)}
 .cpi{background:var(--red);color:#fff;border:2px solid #fff;border-radius:10px;font:800 11px/1.2 Archivo,system-ui,sans-serif;text-align:center;padding:3px 4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.6)}
-.sp.fast .bar i{background:var(--yellow)}.sp.best b{color:var(--yellow)}
+.sp.best b{color:var(--yellow)}
 .g{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
 .bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:99px}
 .g b{font-variant-numeric:tabular-nums}.ahead{color:var(--ok)}.behind{color:var(--bad)}
-.sp{display:grid;grid-template-columns:4em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:5px 0;font-variant-numeric:tabular-nums}
-.sp .bar i{background:var(--red)}
-.sp.hr{grid-template-columns:4em minmax(0,1fr) 4.5em 4.2em}
+.sp{display:grid;grid-template-columns:3.6em minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:5px 0;font-variant-numeric:tabular-nums}
+.sp .dv{position:relative;height:14px}
+.sp .dv::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--muted);opacity:.5}
+.sp .dv i{position:absolute;top:0;height:100%;border-radius:4px}
+.sp .dv i.f{left:calc(50% + 2px);background:var(--yellow)}
+.sp .dv i.s{right:calc(50% + 2px);background:#8a7d78}
+.sp.hr{grid-template-columns:3.6em minmax(0,1fr) 3.2em 4.6em}
 .sp small{color:var(--muted);text-align:right}
 .extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 4px}
 .extra div{background:var(--card2);border-radius:14px;padding:9px 10px}
@@ -131,7 +135,7 @@ audio{width:100%;margin-top:12px}
 .runrow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card2);border-radius:16px;padding:12px;color:var(--ink);text-decoration:none;text-align:left;width:100%;font-weight:400;font-size:16px}
 .runrow:hover{background:#352a2f}
 .date{background:var(--bg);border-radius:12px;text-align:center;padding:6px 0;line-height:1.1}
-.date b{display:block;font-size:20px}.date span{font-size:11px;color:var(--muted);text-transform:uppercase}
+.date b{display:block;font-size:20px}.date span{font-size:13px;color:var(--muted)}
 .runrow strong{display:block}
 .runrow .km{font-size:22px;font-weight:800;color:var(--yellow);font-variant-numeric:tabular-nums;text-align:right}
 .runrow .km small{display:block;font-size:12px;color:var(--muted);font-weight:500}
@@ -159,19 +163,44 @@ dialog#sessDlg a.toMsg{color:var(--yellow);font-weight:800;text-decoration:none;
 .dlg .big div{background:var(--card2);border-radius:14px;padding:10px 12px}
 .dlg .big b{display:block;font-size:22px;color:var(--yellow)}
 .dlg .big span{color:var(--muted);font-size:12px}
-.dlg h3{margin:16px 0 6px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.dlg h3{margin:18px 0 4px;font-size:16px;color:var(--yellow)}
 .dlg p{margin:0;line-height:1.5}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
 [hidden]{display:none!important}
 .liveBanner{position:sticky;top:0;z-index:2000;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;background:var(--red);color:#fff;text-decoration:none;padding:14px 16px;font-size:18px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.4);border-bottom:3px solid #fff}
-.liveBanner b{font-size:clamp(18px,5vw,24px);font-weight:900;text-transform:uppercase;letter-spacing:.02em}
+.liveBanner b{font-size:clamp(17px,4.8vw,22px);font-weight:900}
 .liveBanner span:last-child{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .liveBanner .pulse{width:14px;height:14px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* En-tête réduit une fois qu'on a défilé */
+.mini{position:fixed;top:0;left:0;right:0;z-index:600;height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;background:linear-gradient(115deg,var(--yellow) 0 76%,var(--red) 76%);color:#141012;box-shadow:0 4px 14px #0008;transform:translateY(-110%);transition:transform .2s}
+.mini b{font-size:17px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini span{background:#141012;color:var(--yellow);border-radius:10px;padding:3px 9px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+body.scrolled .mini{transform:none}
+body.scrolled .tabs{top:46px}
+body.runlive .mini{display:none}
+body.runlive .tabs{top:calc(var(--bh,0px) + 8px)}
+*{min-width:0}
+.stats b,.extra b,.totals b,.prepGrid b,.prepNum b,.cp b,.sp b,.eta b,.runrow .km{white-space:nowrap}
+.cd span,.extra span,.prepGrid span,.chip,.nextTag,.runrow .km small,.dlg .big span,.live,.cpi{font-size:13px}
+.totals b{font-size:clamp(18px,5.8vw,26px)}
+.prepGrid b{font-size:clamp(18px,5.6vw,22px)}
+.extra b{font-size:clamp(16px,4.6vw,19px)}
+.extra span{line-height:1.2;display:block}
+@media(max-width:380px){
+  .tabs{gap:2px;padding:4px;width:calc(100% - 24px)}
+  .tabs a{font-size:13px;letter-spacing:-.02em;padding:10px 0;border-radius:10px}
+  .extra{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mini b{font-size:15px}
+  .totals div{padding:12px 10px}
+  .liveBanner{padding:10px 12px}
+}
+@media(max-width:600px){header{padding:18px 16px 44px}h1{font-size:clamp(30px,9vw,60px)}.cd{padding:10px 12px}}
 </style>
 </head>
 <body>
 <a href="#direct" id="liveBanner" class="liveBanner" hidden><span class="pulse"></span><b>Allain est en train de courir</b><span>Suivez-le en direct →</span></a>
+<div class="mini" aria-hidden="true"><b>Objectif Marathon pour Allain</b><span id="cdMini">–</span></div>
 <header>
   <div class="hwrap">
     <div>
@@ -197,7 +226,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
         <label for="author">Ton prénom</label>
         <input id="author" maxlength="60" required autocomplete="given-name">
         <label for="email">Ton e-mail <span class="muted" style="font-weight:400">(facultatif)</span></label>
-        <input id="email" type="email" maxlength="200" autocomplete="email" inputmode="email" placeholder="pour être prévenu de ses courses">
+        <input id="email" type="email" maxlength="200" autocomplete="email" inputmode="email" placeholder="prenom@exemple.ch">
         <p class="kmNote" style="margin-top:6px">Tu recevras un e-mail « Allain vient de partir, suivez-le en direct » au départ de chacune de ses courses (pas des entraînements). Désinscription en un clic.</p>
         <span class="lbl" id="forLabel">Pour quelle course ?</span>
         <div class="seg" role="radiogroup" aria-labelledby="forLabel">
@@ -347,7 +376,17 @@ function fmtTime(ms) {
 const fmtP = (sec) => { const r = Math.round(sec); return Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'); };
 const paceOf = (ms, m) => (m < 50 ? '–' : fmtP(ms / 1000 / (m / 1000)));
 
-$('cdBig').textContent = Math.max(0, Math.ceil((RACE - new Date()) / 86400000));
+const daysLeft = Math.max(0, Math.ceil((RACE - new Date()) / 86400000));
+$('cdBig').textContent = daysLeft || 'J'; if (!daysLeft) document.querySelector('.cd span').textContent = 'jour'; $('cdMini').textContent = daysLeft ? daysLeft + ' j' : 'Jour J';
+// En-tête réduit dès que le grand en-tête est sorti de l'écran.
+const bigHeader = document.querySelector('header');
+const onScroll = () => {
+  document.body.classList.toggle('scrolled', bigHeader.getBoundingClientRect().bottom < 40);
+  const lb = $('liveBanner');
+  document.body.classList.toggle('runlive', !lb.hidden);
+  document.body.style.setProperty('--bh', lb.hidden ? '0px' : lb.offsetHeight + 'px');
+};
+addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll();
 
 // ---------- Onglets ----------
 const TABS = ['messages', 'direct', 'historique', 'calendrier'];
@@ -788,11 +827,15 @@ function renderRace(run, dist, elapsedMs) {
   const live = run.status === 'live';
   $('raceBox').hidden = !(live && km);
   if (!live || !km) return;
-  const pace = dist > 300 ? elapsedMs / dist : null; // ms par mètre
+  // Tout se calcule depuis la dernière position reçue (distance et heure cohérentes),
+  // pas depuis « maintenant » : sinon un retard de réseau ralentit l'allure estimée.
   const start = Date.parse(run.started_at);
+  const lastT = Date.parse(run.last_at) || Date.now();
+  const tRef = lastT > start ? Math.min(lastT, Date.now()) : Date.now();
+  const pace = dist > 300 ? (tRef - start) / dist : null; // ms par mètre
   if (!pace) { $('rEta').textContent = '–'; $('rEtaSub').textContent = 'calcul après les premières centaines de mètres'; }
   else {
-    const eta = Date.now() + (km * 1000 - dist) * pace, tot = eta - start;
+    const eta = tRef + (km * 1000 - dist) * pace, tot = eta - start;
     $('rEta').textContent = hhmm(eta);
     $('rEtaSub').textContent = 'temps final estimé ' + fmtTime(tot) + ' · ' + fmtP(pace) + ' /km';
   }
@@ -800,7 +843,7 @@ function renderRace(run, dist, elapsedMs) {
   const next = cps.find((k) => k * 1000 > dist);
   $('rCps').innerHTML = cps.map((k) => {
     const m = k * 1000, past = m <= dist;
-    const t = past ? passTime(m) : pace ? Date.now() + (m - dist) * pace : null;
+    const t = past ? passTime(m) : pace ? tRef + (m - dist) * pace : null;
     const name = k === km ? 'Arrivée' : k === 21.1 ? 'Semi' : 'km ' + k;
     return `<div class="cp${past ? ' past' : ''}${k === next ? ' next' : ''}"><span>${name}</span><span class="muted">${past ? 'passé' : k === next ? 'prochain point' : ''}</span><b>${t ? hhmm(t) : '–'}</b></div>`;
   }).join('');
@@ -809,7 +852,7 @@ function renderRace(run, dist, elapsedMs) {
     course.markers.clearLayers();
     cps.forEach((k) => {
       const m = k * 1000; if (m <= dist) return;
-      const t = pace ? Date.now() + (m - dist) * pace : null;
+      const t = pace ? tRef + (m - dist) * pace : null;
       L.marker(pointAlong(course.pts, m), { icon: L.divIcon({ className: 'cpi', html: (k === km ? 'Arrivée' : k === 21.1 ? 'Semi' : 'km ' + k) + (t ? '<br>' + hhmm(t) : ''), iconSize: [58, 30] }), interactive: false }).addTo(course.markers);
     });
   });
@@ -834,13 +877,16 @@ function renderSplitRows(rows) {
   const tot = rows.reduce((n, r) => n + r.d, 0), avg = rows.reduce((n, r) => n + r.p * r.d, 0) / tot;
   const best = Math.min(...rows.map((r) => r.p)), worst = Math.max(...rows.map((r) => r.p));
   const hasHr = rows.some((r) => r.hr);
+  const maxDev = Math.max(...rows.map((r) => Math.abs(r.p - avg)));
   $('spAvg').textContent = 'Moyenne ' + fmtP(avg) + ' /km';
   $('spBest').textContent = rows.length > 1 ? 'Plus rapide ' + fmtP(best) : '';
   $('splits').innerHTML = rows.map((r, i) => {
-    const w = worst === best ? 100 : 35 + 65 * (worst - r.p) / (worst - best);
+    // Écart à l'allure moyenne : à droite plus vite (jaune), à gauche plus lent (gris).
+    const dev = r.p - avg, w = maxDev ? (48 * Math.abs(dev)) / maxDev : 0;
+    const ds = Math.round(dev), dTxt = ds === 0 ? '=' : (ds < 0 ? '−' : '+') + Math.abs(ds) + ' s';
     const cls = 'sp' + (hasHr ? ' hr' : '') + (r.p <= avg ? ' fast' : '') + (r.p === best && rows.length > 1 ? ' best' : '');
     const lbl = r.d < 990 ? (r.d / 1000).toFixed(2).replace('.', ',') + ' km' : 'km ' + (i + 1);
-    return `<div class="${cls}"><span>${lbl}</span><div class="bar"><i style="width:${w.toFixed(1)}%"></i></div><b>${fmtP(r.p)}</b>${hasHr ? `<small>${r.hr ? r.hr + ' bpm' : ''}</small>` : ''}</div>`;
+    return `<div class="${cls}"><span>${lbl}</span><div class="dv"><i class="${dev <= 0 ? 'f' : 's'}" style="width:${w.toFixed(1)}%"></i></div><b title="${dTxt} par rapport à la moyenne">${fmtP(r.p)}</b>${hasHr ? `<small>${r.hr ? r.hr + ' bpm' : ''}</small>` : ''}</div>`;
   }).join('');
 }
 function renderStravaSplits(splits) {
@@ -941,7 +987,7 @@ async function checkLive() {
     // Bandeau seulement si la position date de moins de 15 min (course oubliée ouverte = pas de bandeau).
     const on = r.length > 0 && (!r[0].last_at || Date.now() - Date.parse(r[0].last_at) < 15 * 60000);
     $('tabDot').hidden = !r.length;
-    $('liveBanner').hidden = !on;
+    $('liveBanner').hidden = !on; onScroll();
     setLive(on ? r[0] : null);
   } catch (e) {}
 }
