@@ -16,7 +16,10 @@ header{position:relative;background:linear-gradient(115deg,var(--yellow) 0 58%,v
 .hwrap,main,.tabs,footer{max-width:860px;margin:0 auto}
 .hwrap{display:flex;gap:16px;align-items:center;justify-content:space-between}
 .eyebrow{margin:0 0 6px;font-weight:700;font-size:14px}
-h1{font-size:clamp(32px,8vw,52px);line-height:1.02;margin:0;font-weight:800;letter-spacing:-.02em}
+h1{font-size:clamp(36px,10vw,60px);line-height:1;margin:0;font-weight:800;letter-spacing:-.02em}
+h1 .for{display:block;font-size:.55em;letter-spacing:0;margin-top:6px}
+.kms button:disabled{opacity:.28;cursor:not-allowed}
+.kmNote{color:var(--muted);font-size:13px;margin:-2px 0 10px}
 .cd{background:#141012;color:var(--ink);border-radius:18px;padding:12px 16px;text-align:center;flex:none}
 .cd b{display:block;font-size:clamp(30px,8vw,42px);line-height:1;color:var(--yellow);font-variant-numeric:tabular-nums}
 .cd span{font-size:12px;color:var(--muted)}
@@ -65,12 +68,21 @@ audio{width:100%;margin-top:12px}
 .empty{display:grid;gap:6px;background:var(--card2);border-radius:16px;padding:18px;margin-top:12px}
 .empty span{color:var(--muted);font-size:15px}
 .empty a{color:var(--yellow);font-weight:700}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
 .stats div{background:var(--card2);border-radius:16px;padding:12px}
 .stats b{display:block;font-size:clamp(22px,7vw,38px);font-variant-numeric:tabular-nums;line-height:1.05}
 .stats div:first-child b{color:var(--yellow)}
 .stats span{color:var(--muted);font-size:13px}
-#map{height:340px;border-radius:16px;background:var(--card2);margin-top:14px}
+#map{height:min(62vh,440px);border-radius:18px;background:#0b0a0a;margin-top:14px;overflow:hidden}
+.leaflet-control-layers{background:rgba(20,16,18,.85)!important;color:var(--ink)!important;border:0!important;border-radius:12px!important}
+.leaflet-control-attribution{background:rgba(20,16,18,.6)!important;color:#ccc!important}.leaflet-control-attribution a{color:#eee!important}
+.kmi{background:#141012;color:#fff;border:2px solid var(--yellow);border-radius:99px;font:800 11px/18px Archivo,system-ui,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.pin{border-radius:50%;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.7)}
+.pin.start{background:#2bb673}.pin.end{background:var(--red)}
+.card2{background:var(--card2);border-radius:18px;padding:14px 16px;margin-top:14px}
+.card2 h3{margin:0 0 10px;font-size:17px}
+.spHead{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:6px}
+.sp.fast .bar i{background:var(--yellow)}.sp.best b{color:var(--yellow)}
 .g{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
 .bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:99px}
 .g b{font-variant-numeric:tabular-nums}.ahead{color:var(--ok)}.behind{color:var(--bad)}
@@ -78,7 +90,7 @@ audio{width:100%;margin-top:12px}
 .sp .bar i{background:var(--red)}
 .sp.hr{grid-template-columns:4em minmax(0,1fr) 4.5em 4.2em}
 .sp small{color:var(--muted);text-align:right}
-.extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:-8px 0 16px}
+.extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 4px}
 .extra div{background:var(--card2);border-radius:14px;padding:9px 10px}
 .extra b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
 .extra span{color:var(--muted);font-size:12px}
@@ -105,6 +117,21 @@ audio{width:100%;margin-top:12px}
 .sess .km{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
 .sess p{margin:2px 0 0;color:var(--muted);font-size:13px}
 .nextTag{color:var(--yellow);font-weight:800;font-size:12px}
+button.sess{width:100%;text-align:left;color:var(--ink);font:inherit;font-weight:400;border:0;cursor:pointer;min-height:0}
+button.sess:hover{background:#352a2f}
+dialog#sessDlg{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;width:100%;max-width:640px;margin:auto auto 0;max-height:88vh;overflow:auto;border-top:6px solid var(--yellow)}
+dialog#sessDlg.race{border-top-color:var(--red)}
+dialog#sessDlg::backdrop{background:rgba(0,0,0,.6)}
+.dlg{padding:20px 20px 28px}
+.dlg .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.dlg h2{margin:8px 0 2px;font-size:24px}
+.dlg .close{background:var(--card2);color:var(--ink);min-height:40px;min-width:40px;padding:0;border-radius:99px;font-size:20px;line-height:1}
+.dlg .big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+.dlg .big div{background:var(--card2);border-radius:14px;padding:10px 12px}
+.dlg .big b{display:block;font-size:22px;color:var(--yellow)}
+.dlg .big span{color:var(--muted);font-size:12px}
+.dlg h3{margin:16px 0 6px;font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.dlg p{margin:0;line-height:1.5}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -114,8 +141,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
 <header>
   <div class="hwrap">
     <div>
-      <p class="eyebrow">Marathon de Genève · dimanche 9 mai 2027</p>
-      <h1>Objectif Marathon</h1>
+      <h1>Objectif Marathon <span class="for">pour Allain</span></h1>
     </div>
     <div class="cd"><b id="cdBig">–</b><span>jours</span></div>
   </div>
@@ -131,26 +157,25 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
   <!-- 1. Messages -->
   <div class="view" id="v-messages">
     <section id="send">
-      <h2>Laisser un message vocal</h2>
+      <h2>Encouragez Allain</h2>
       <p class="lead">Il l'entendra dans ses écouteurs au kilomètre que tu choisis, sa musique en pause le temps du message.</p>
       <form id="form">
         <label for="author">Ton prénom</label>
         <input id="author" maxlength="60" required autocomplete="given-name">
         <span class="lbl" id="forLabel">Pour quelle course ?</span>
         <div class="seg" role="radiogroup" aria-labelledby="forLabel">
-          <button type="button" role="radio" data-target="training" aria-checked="true">Sa prochaine sortie<small id="nextSessTxt">ou celle en cours</small></button>
-          <button type="button" role="radio" data-target="marathon" aria-checked="false">Le marathon<small>dimanche 9 mai, 9h</small></button>
+          <button type="button" role="radio" data-target="marathon" aria-checked="false">Sa prochaine course<small id="nextRaceTxt">Marathon de Genève · dimanche 9 mai</small></button>
+          <button type="button" role="radio" data-target="training" aria-checked="true">Son prochain entraînement<small id="nextSessTxt">ou celui en cours</small></button>
         </div>
         <span class="lbl" id="kmLabel">Au kilomètre <span id="kmChosen" class="chosen"></span></span>
         <input type="hidden" id="km">
         <div class="kms" id="kms" role="radiogroup" aria-labelledby="kmLabel"></div>
-        <span class="lbl">Ton message (90 secondes max)</span>
+        <p class="kmNote" id="kmNote" hidden>Le premier tiers de la course est réservé à sa concentration : les messages commencent au km <span id="kmFirst"></span>.</p>
+        <span class="lbl">Ton message (45 secondes max)</span>
         <div class="recbox">
           <button type="button" id="recBtn" class="rec" aria-label="Enregistrer"><i></i></button>
           <div><b id="recState">Touche le micro pour enregistrer</b><span id="recTime" class="muted"></span></div>
         </div>
-        <button type="button" id="fileBtn" class="ghost">Ou choisir un fichier audio</button>
-        <input type="file" id="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,.m4a,.mp3,.wav,.aac" hidden>
         <audio id="preview" controls hidden></audio>
         <button type="submit" id="sendBtn" class="primary">Envoyer le message</button>
         <div id="sendMsg" class="msg" hidden></div>
@@ -166,20 +191,21 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
       <p id="liveTitle" class="muted"></p>
       <div id="empty" class="empty" hidden><b>Pas de course en ce moment</b><span>Dès qu'il appuie sur Démarrer, sa position, sa distance et son allure apparaissent ici, mises à jour toutes les 20 secondes.</span><a href="#calendrier">Voir sa prochaine séance</a></div>
       <div id="runBox" hidden>
+        <div id="map"></div>
         <div class="stats">
           <div><b id="sDist">–</b><span>km</span></div>
           <div><b id="sTime">–</b><span>temps</span></div>
           <div><b id="sPace">–</b><span>allure /km</span></div>
         </div>
         <div class="extra" id="extra" hidden></div>
-        <div id="goal" hidden>
+        <div id="goal" class="card2" hidden>
           <h3>Objectif et réalisé</h3>
           <p id="gNote" class="muted"></p>
           <div id="gRows"></div>
         </div>
-        <div id="map"></div>
-        <div id="splitsBox" hidden>
+        <div id="splitsBox" class="card2" hidden>
           <h3>Kilomètre par kilomètre</h3>
+          <div class="spHead"><span id="spAvg"></span><span id="spBest"></span></div>
           <div id="splits"></div>
         </div>
         <p id="liveUpdated" class="muted"></p>
@@ -191,7 +217,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
   <div class="view" id="v-historique" hidden>
     <section>
       <h2>Historique</h2>
-      <p class="lead">Toutes ses sorties depuis décembre, avec les chiffres de sa montre. Touche une sortie pour voir son tracé et ses kilomètres.</p>
+      <p class="lead">Toutes ses sorties depuis décembre. Touche une sortie pour voir son tracé et ses data.</p>
       <div class="totals">
         <div><b id="tRuns">–</b><span>sorties</span></div>
         <div><b id="tKm">–</b><span>km</span></div>
@@ -205,8 +231,9 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
   <div class="view" id="v-calendrier" hidden>
     <section>
       <h2>Calendrier</h2>
-      <p class="lead">Ses prochains entraînements et courses jusqu'au marathon.</p>
+      <p class="lead">Ses prochains entraînements et courses jusqu'au marathon. Touche une séance pour voir son objectif.</p>
       <div id="cal"></div>
+      <dialog id="sessDlg"></dialog>
     </section>
   </div>
 </main>
@@ -231,6 +258,8 @@ const RACE_TITLE = 'Marathon de Genève';
 const RACE = new Date(2027, 4, 9, 9);
 const DAYS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
 const MONTHS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+const DAYS_LONG = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const parseDay = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 
@@ -277,31 +306,84 @@ function renderCal() {
   $('cal').innerHTML = weeks.map((w) => `<div class="week"><h3>Semaine du ${w.mon.getDate()} ${MONTHS[w.mon.getMonth()]}</h3>` +
     w.items.map((s, i) => {
       const d = parseDay(s.date), isNext = s === list[0], race = s.type === 'Course';
-      return `<div class="sess${isNext ? ' next' : ''}${race ? ' race' : ''}">
+      return `<button type="button" data-date="${s.date}" data-i="${sessions.indexOf(s)}" class="sess${isNext ? ' next' : ''}${race ? ' race' : ''}">
         <div class="date"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
         <div><span class="chip ${typeClass(s.type)}">${esc(s.type)}</span>${isNext ? `<span class="nextTag">${s.date === today ? "AUJOURD'HUI" : 'PROCHAINE'}</span>` : ''}<strong style="display:block;margin-top:4px">${esc(s.title)}</strong><p>${esc(s.paces)}</p></div>
-        <div class="km">${String(s.km).replace('.', ',')} km</div></div>`;
+        <div class="km">${String(s.km).replace('.', ',')} km</div></button>`;
     }).join('') + '</div>').join('');
 }
+// ---------- Détail d'une séance ----------
+const GOALS = {
+  'Footing': "Endurance fondamentale : courir en aisance, en pouvant parler. Fréquence cardiaque sous 150 (zone 2). C'est ce qui construit le moteur pour le marathon, sans accumuler de fatigue.",
+  'Sortie longue': "Apprendre au corps à durer : allure facile et régulière, FC sous 150. Sur les plus longues, il teste aussi son ravitaillement (boisson et gels) comme le jour J.",
+  'Accélérations': "Footing facile terminé par quelques accélérations courtes (lignes droites) : travailler la foulée, la cadence et la vitesse sans se mettre dans le rouge.",
+  'Allure marathon': "Caler l'allure du jour J (5:35-5:45/km, FC 150-160) pour qu'elle devienne automatique.",
+  'Allure semi': "Travail à allure semi-marathon : soutenu mais contrôlé, pour rendre l'allure marathon plus confortable.",
+  'Course': "Jour de course ! L'objectif et l'allure prévus sont indiqués ci-dessous.",
+  'Côtes': "Renforcement et puissance : montées dynamiques, récupération en redescendant au trot.",
+  'Fractionné': "Fractions rapides entrecoupées de récupérations : développer la vitesse et l'endurance à haute intensité.",
+  'Progression': "Partir tranquille et accélérer par paliers pour finir vite : apprendre à gérer son effort.",
+  'Récup': "Récupérer : sortie très facile et courte, FC basse (sous 145). Les jambes doivent sortir plus fraîches qu'au départ.",
+  'Seuil': "Allure seuil (4:45-4:55/km, FC 166-175) : effort dur mais tenable, pour repousser le moment où ça devient difficile.",
+  'Tempo': "Allure soutenue et régulière : habituer le corps à tenir un effort long sans exploser.",
+  'VMA': "Fractions courtes très rapides (environ 4:00/km) pour améliorer la vitesse maximale aérobie.",
+};
+// Phases du plan (lundi de début de semaine).
+const PHASES = [['2026-12-14', 'Reprise'], ['2026-12-21', 'Coupure'], ['2027-01-04', 'Base'], ['2027-01-25', 'Récupération'], ['2027-02-01', 'Développement'], ['2027-02-15', 'Plan marathon : base'], ['2027-03-08', 'Plan marathon : récupération'], ['2027-03-15', "Plan marathon : 10 km d'Aix"], ['2027-03-22', 'Plan marathon : développement'], ['2027-04-05', 'Plan marathon : sortie la plus longue'], ['2027-04-12', 'Plan marathon : semaine allégée'], ['2027-04-19', 'Plan marathon : semi contrôlé'], ['2027-04-26', 'Plan marathon : allure marathon'], ['2027-05-03', 'Affûtage et marathon']];
+function phaseOf(date) { let p = ''; PHASES.forEach(([d, n]) => { if (date >= d) p = n; }); return p; }
+function weekNo(date) { return Math.floor((parseDay(date) - parseDay('2026-12-14')) / (7 * 86400000)) + 1; }
+function openSess(s) {
+  const d = parseDay(s.date), race = s.type === 'Course';
+  const left = Math.round((d - parseDay(ymd(new Date()))) / 86400000);
+  const when = left === 0 ? "aujourd'hui" : left === 1 ? 'demain' : 'dans ' + left + ' jours';
+  const dlg = $('sessDlg');
+  dlg.className = race ? 'race' : '';
+  dlg.innerHTML = `<div class="dlg">
+    <div class="top"><div><span class="chip ${typeClass(s.type)}">${esc(s.type)}</span><span class="muted">${DAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]} · ${when}</span></div>
+    <button type="button" class="close" aria-label="Fermer">×</button></div>
+    <h2>${esc(s.title)}</h2>
+    <div class="big"><div><b>${String(s.km).replace('.', ',')} km</b><span>distance prévue</span></div><div><b>Sem. ${weekNo(s.date)}</b><span>${esc(phaseOf(s.date))}</span></div></div>
+    <h3>Objectif de la séance</h3><p>${esc(GOALS[s.type] || 'Séance du plan.')}</p>
+    ${s.paces ? `<h3>Allures et repères</h3><p>${esc(s.paces)}</p>` : ''}
+    <h3>Pour l'encourager</h3><p>${race || s === upcoming().find((x) => x.type !== 'Course') ? `<a href="#messages" class="toMsg">Laisse-lui un message vocal</a> qu'il entendra pendant cette ${race ? 'course' : 'séance'}.` : 'Les messages vocaux sont ouverts pour sa prochaine séance et sa prochaine course.'}</p>
+  </div>`;
+  dlg.querySelector('.close').onclick = () => dlg.close();
+  const to = dlg.querySelector('.toMsg');
+  if (to) to.onclick = () => { dlg.close(); const b = document.querySelector(`.seg button[data-target="${race ? 'marathon' : 'training'}"]`); if (b) b.click(); };
+  dlg.showModal();
+}
+$('cal').addEventListener('click', (e) => { const b = e.target.closest('button.sess'); if (b) openSess(sessions[Number(b.dataset.i)]); });
+$('sessDlg').addEventListener('click', (e) => { if (e.target.id === 'sessDlg') e.target.close(); });
 fetch('seances.json').then((r) => r.json()).then((d) => {
   sessions = d;
   const n = upcoming()[0];
   if (n) {
     const d = parseDay(n.date), today = ymd(new Date());
     $('nextSessTxt').textContent = (n.date === today ? "Aujourd'hui" : DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]) + ' · ' + n.title + ' · ' + String(n.km).replace('.', ',') + ' km';
-    if (target === 'training') buildKms();
   }
+  const r = nextRace();
+  if (r) { const d = parseDay(r.date); $('nextRaceTxt').textContent = r.title + ' · ' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+  buildKms();
   if (tab === 'calendrier') renderCal();
 }).catch(() => {});
 
 // ---------- Message vocal ----------
 const kmSel = $('km');
 let target = 'training';
+// Prochaine course du calendrier (type « Course »), le marathon par défaut.
+const MARATHON = { date: '2027-05-09', title: 'Marathon de Genève', km: 42.2 };
+function nextRace() { return upcoming().find((s) => s.type === 'Course') || MARATHON; }
 function buildKms() {
   const n = upcoming()[0];
-  const max = target === 'marathon' ? 42 : Math.max(5, Math.min(42, Math.ceil(n && n.type !== 'Renfo' && n.km ? n.km : 25)));
-  $('kms').innerHTML = Array.from({ length: max }, (_, i) => i + 1).map((k) => `<button type="button" role="radio" aria-checked="false" data-km="${k}">${k}</button>`).join('') +
-    (target === 'marathon' ? '<button type="button" role="radio" aria-checked="false" data-km="42.2" class="fin">Arrivée</button>' : '');
+  let max, first = 1;
+  if (target === 'marathon') {
+    const r = nextRace();
+    max = Math.floor(r.km);
+    // Premier tiers bloqué : pas de message pendant la mise en route.
+    first = Math.floor(r.km / 3) + 1;
+  } else max = Math.max(5, Math.min(42, Math.ceil(n && n.type !== 'Renfo' && n.km ? n.km : 25)));
+  $('kms').innerHTML = Array.from({ length: max }, (_, i) => i + 1).map((k) => `<button type="button" role="radio" aria-checked="false" data-km="${k}"${k < first ? ' disabled' : ''}>${k}</button>`).join('');
+  $('kmNote').hidden = first === 1; $('kmFirst').textContent = first;
   kmSel.value = ''; $('kmChosen').textContent = '';
 }
 document.querySelector('.seg').addEventListener('click', (e) => {
@@ -311,15 +393,15 @@ document.querySelector('.seg').addEventListener('click', (e) => {
   buildKms();
 });
 $('kms').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-km]'); if (!b) return;
+  const b = e.target.closest('button[data-km]'); if (!b || b.disabled) return;
   $('kms').querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', x === b));
   kmSel.value = b.dataset.km;
-  $('kmChosen').textContent = b.dataset.km === '42.2' ? '· arrivée' : '· km ' + b.dataset.km;
+  $('kmChosen').textContent = '· km ' + b.dataset.km;
 });
 buildKms();
 
 let blob = null, ext = 'wav', mime = 'audio/wav', rec = null;
-const MAX_SEC = 90, OUT_RATE = 22050;
+const MAX_SEC = 45, MIN_SEC = 3, OUT_RATE = 22050;
 function setPreview(b) { blob = b; const a = $('preview'); a.src = URL.createObjectURL(b); a.hidden = false; }
 function encodeWav(chunks, inRate) {
   const len = chunks.reduce((n, c) => n + c.length, 0);
@@ -365,7 +447,7 @@ async function startRec() {
     rec = { stream, ctx, src, proc, chunks, timer };
     $('recBtn').classList.add('on'); $('recState').textContent = 'Enregistrement… touche pour arrêter';
   } catch (e) {
-    showMsg('Micro inaccessible. Autorise le micro pour ce site, ou choisis un fichier audio.', true);
+    showMsg('Micro inaccessible. Autorise le micro pour ce site dans les réglages du navigateur.', true);
   }
 }
 function stopRec() {
@@ -375,30 +457,25 @@ function stopRec() {
   r.proc.disconnect(); r.src.disconnect();
   r.stream.getTracks().forEach((t) => t.stop());
   const rate = r.ctx.sampleRate; r.ctx.close();
-  $('recBtn').classList.remove('on'); $('recState').textContent = 'Écoute-le ci-dessous, ou touche pour recommencer';
+  $('recBtn').classList.remove('on');
+  const secs = r.chunks.reduce((n, c) => n + c.length, 0) / rate;
+  if (secs < MIN_SEC) {
+    blob = null; $('preview').hidden = true;
+    $('recState').textContent = 'Trop court : parle au moins ' + MIN_SEC + ' secondes'; $('recTime').textContent = '';
+    return;
+  }
+  $('recState').textContent = 'Écoute-le ci-dessous, ou touche pour recommencer';
   ext = 'wav'; mime = 'audio/wav';
   setPreview(encodeWav(r.chunks, rate));
 }
 $('recBtn').addEventListener('click', () => (rec ? stopRec() : startRec()));
-$('fileBtn').addEventListener('click', () => $('file').click());
-$('file').addEventListener('change', () => {
-  const f = $('file').files[0];
-  if (!f) return;
-  const e = (f.name.split('.').pop() || '').toLowerCase();
-  const types = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav' };
-  if (!types[e]) { showMsg('Format non pris en charge : utilise un fichier .m4a, .mp3 ou .wav.', true); return; }
-  if (f.size > 10 * 1024 * 1024) { showMsg('Fichier trop lourd (10 Mo maximum).', true); return; }
-  ext = e === 'mp4' ? 'm4a' : e; mime = types[e];
-  setPreview(f);
-  $('recState').textContent = 'Fichier choisi'; $('recTime').textContent = f.name;
-});
 function showMsg(text, err) { const m = $('sendMsg'); m.textContent = text; m.hidden = false; m.className = 'msg ' + (err ? 'err' : 'ok'); }
 
 $('form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if (!configured) { showMsg('Page pas encore configurée.', true); return; }
   if (rec) stopRec();
-  if (!blob) { showMsg('Enregistre un message ou choisis un fichier.', true); return; }
+  if (!blob) { showMsg('Enregistre ton message avec le micro.', true); return; }
   const author = $('author').value.trim(), km = Number(kmSel.value), note = '';
   if (!author || !kmSel.value) { showMsg('Indique ton prénom et le kilomètre.', true); return; }
   const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Envoi…';
@@ -409,10 +486,10 @@ $('form').addEventListener('submit', async (ev) => {
     const ins = await fetch(base + '/rest/v1/messages', {
       method: 'POST',
       headers: hdr({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-      body: JSON.stringify({ author, km, target, audio_path: path, note: note || null }),
+      body: JSON.stringify({ author, km, target, audio_path: path, note: note || null, ...(target === 'marathon' ? { race_date: nextRace().date } : {}) }),
     });
     if (!ins.ok) throw new Error('message : ' + ins.status);
-    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'marathon' ? 'pendant le marathon, ' : 'pendant sa sortie, ') + (km === 42.2 ? 'au passage de l’arrivée' : 'au km ' + km) + '.', false);
+    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'marathon' ? 'pendant « ' + nextRace().title + ' », ' : 'pendant son prochain entraînement, ') + 'au km ' + km + '.', false);
     blob = null; $('preview').hidden = true; $('recTime').textContent = '';
     $('recState').textContent = 'Touche le micro pour enregistrer';
     buildKms();
@@ -424,17 +501,28 @@ $('form').addEventListener('submit', async (ev) => {
 });
 
 // ---------- Suivi en direct ----------
-let map, line, dot, lastRunId = null, lastCount = 0, allPts = [], runStartT = 0, pinnedRun = null;
+let map, line, casing, kmLayer, startPin, dot, lastRunId = null, lastCount = 0, allPts = [], runStartT = 0, pinnedRun = null;
 function initMap() {
   if (map || !window.L) return;
-  map = L.map('map').setView([46.2044, 6.1432], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  map = L.map('map', { zoomControl: false }).setView([46.2044, 6.1432], 12);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  // Vue satellite par défaut (Esri World Imagery), noms de lieux par-dessus ; plan OpenStreetMap en option.
+  const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  const sat = L.layerGroup([
+    L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagerie © Esri, Maxar, Earthstar Geographics' }),
+    L.tileLayer(esri + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 }),
+  ]).addTo(map);
+  const plan = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
+  L.control.layers({ Satellite: sat, Plan: plan }, null, { position: 'topright' }).addTo(map);
+  casing = L.polyline([], { color: '#141012', weight: 9, opacity: 0.75 }).addTo(map);
   line = L.polyline([], { color: '#f6c400', weight: 5 }).addTo(map);
-  dot = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#d0202f', fillOpacity: 1 });
+  kmLayer = L.layerGroup().addTo(map);
+  startPin = L.marker([0, 0], { icon: L.divIcon({ className: 'pin start', iconSize: [16, 16] }), interactive: false });
+  dot = L.marker([0, 0], { icon: L.divIcon({ className: 'pin end', iconSize: [20, 20] }), interactive: false, zIndexOffset: 1000 });
 }
 function resetLive() {
   lastRunId = null; lastCount = 0; allPts = [];
-  if (line) line.setLatLngs([]);
+  if (line) { line.setLatLngs([]); casing.setLatLngs([]); kmLayer.clearLayers(); startPin.remove(); }
   if (dot && map) dot.remove();
   $('goal').hidden = true; $('splitsBox').hidden = true; $('liveUpdated').textContent = '';
 }
@@ -455,6 +543,26 @@ function renderGoal(run, dist, elapsed) {
   }
   $('gRows').innerHTML = rows.join('');
 }
+// Contour sombre, point de départ et repères kilométriques le long du tracé.
+function decorate() {
+  const ll = line.getLatLngs();
+  casing.setLatLngs(ll);
+  kmLayer.clearLayers();
+  if (!ll.length) return;
+  startPin.setLatLng(ll[0]).addTo(map);
+  let d = 0, next = 1000;
+  for (let i = 1; i < ll.length; i++) {
+    const seg = map.distance(ll[i - 1], ll[i]);
+    while (d + seg >= next) {
+      const f = (next - d) / seg;
+      const p = L.latLng(ll[i - 1].lat + f * (ll[i].lat - ll[i - 1].lat), ll[i - 1].lng + f * (ll[i].lng - ll[i - 1].lng));
+      const k = next / 1000, w = k >= 10 ? 26 : 20;
+      L.marker(p, { icon: L.divIcon({ className: 'kmi', html: String(k), iconSize: [w, 20] }), interactive: false }).addTo(kmLayer);
+      next += 1000;
+    }
+    d += seg;
+  }
+}
 function decodePoly(str) {
   const pts = []; let i = 0, lat = 0, lng = 0;
   while (i < str.length) {
@@ -468,11 +576,24 @@ function decodePoly(str) {
   }
   return pts;
 }
-function renderStravaSplits(splits) {
-  const rows = splits.filter((x) => x.d >= 300).map((x) => ({ p: x.s / (x.d / 1000), hr: x.hr, d: x.d }));
+// rows : [{ p: allure s/km, d: m, hr? }]. Barre pleine = km le plus rapide ; jaune = plus vite que la moyenne.
+function renderSplitRows(rows) {
   $('splitsBox').hidden = !rows.length;
-  const max = Math.max(...rows.map((r) => r.p), 1);
-  $('splits').innerHTML = rows.map((r, i) => `<div class="sp hr"><span>${r.d < 990 ? (r.d / 1000).toFixed(2).replace('.', ',') + ' km' : 'km ' + (i + 1)}</span><div class="bar"><i style="width:${(r.p / max * 100).toFixed(1)}%"></i></div><b>${fmtP(r.p)}</b><small>${r.hr ? r.hr + ' bpm' : ''}</small></div>`).join('');
+  if (!rows.length) return;
+  const tot = rows.reduce((n, r) => n + r.d, 0), avg = rows.reduce((n, r) => n + r.p * r.d, 0) / tot;
+  const best = Math.min(...rows.map((r) => r.p)), worst = Math.max(...rows.map((r) => r.p));
+  const hasHr = rows.some((r) => r.hr);
+  $('spAvg').textContent = 'Moyenne ' + fmtP(avg) + ' /km';
+  $('spBest').textContent = rows.length > 1 ? 'Plus rapide ' + fmtP(best) : '';
+  $('splits').innerHTML = rows.map((r, i) => {
+    const w = worst === best ? 100 : 35 + 65 * (worst - r.p) / (worst - best);
+    const cls = 'sp' + (hasHr ? ' hr' : '') + (r.p <= avg ? ' fast' : '') + (r.p === best && rows.length > 1 ? ' best' : '');
+    const lbl = r.d < 990 ? (r.d / 1000).toFixed(2).replace('.', ',') + ' km' : 'km ' + (i + 1);
+    return `<div class="${cls}"><span>${lbl}</span><div class="bar"><i style="width:${w.toFixed(1)}%"></i></div><b>${fmtP(r.p)}</b>${hasHr ? `<small>${r.hr ? r.hr + ' bpm' : ''}</small>` : ''}</div>`;
+  }).join('');
+}
+function renderStravaSplits(splits) {
+  renderSplitRows(splits.filter((x) => x.d >= 300).map((x) => ({ p: x.s / (x.d / 1000), hr: x.hr, d: x.d })));
 }
 function renderExtra(run) {
   const items = [];
@@ -497,9 +618,7 @@ function renderSplits() {
   }
   let last = runStartT || (allPts.length ? Date.parse(allPts[0].t) : 0);
   const secs = out.map((t) => { const v = (t - last) / 1000; last = t; return v; });
-  $('splitsBox').hidden = !secs.length;
-  const max = Math.max(...secs, 1);
-  $('splits').innerHTML = secs.map((v, i) => `<div class="sp"><span>km ${i + 1}</span><div class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div><b>${fmtP(v)}</b></div>`).join('');
+  renderSplitRows(secs.map((v) => ({ p: v, d: 1000 })));
 }
 async function refreshLive() {
   if (!configured) return;
@@ -536,7 +655,7 @@ async function refreshLive() {
       if (run.id !== lastRunId) {
         resetLive(); lastRunId = run.id;
         const pts = decodePoly(run.polyline);
-        line.setLatLngs(pts);
+        line.setLatLngs(pts); decorate();
         if (pts.length) { dot.setLatLng(pts[pts.length - 1]).addTo(map); map.fitBounds(line.getBounds(), { padding: [30, 30], maxZoom: 16 }); }
         if (Array.isArray(run.splits)) renderStravaSplits(run.splits);
       }
@@ -548,6 +667,7 @@ async function refreshLive() {
       const first = lastCount === 0;
       lastCount += pts.length; allPts = allPts.concat(pts); renderSplits();
       pts.forEach((p) => line.addLatLng([p.lat, p.lng]));
+      decorate();
       const lp = pts[pts.length - 1];
       dot.setLatLng([lp.lat, lp.lng]).addTo(map);
       if (first) map.fitBounds(line.getBounds(), { padding: [30, 30], maxZoom: 16 });
