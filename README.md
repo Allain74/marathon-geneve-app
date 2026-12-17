@@ -1,4 +1,4 @@
-# Vers Genève
+# Objectif Marathon
 
 Appli iPhone pour le marathon de Genève (9 mai 2027) et ses entraînements :
 
@@ -36,9 +36,9 @@ Mettre l'URL et la clé publique dans `docs/config.js`, puis **Settings > Pages*
 
 ## Installer l'appli sur l'iPhone sans Mac (gratuit)
 
-1. **Actions > Appli iPhone > Run workflow** (≈ 20 min), puis télécharger l'artefact `VersGeneve-ipa` et le dézipper.
+1. **Actions > Appli iPhone > Run workflow** (≈ 20 min), puis télécharger l'artefact `ObjectifMarathon-ipa` et le dézipper.
 2. Sur le PC Windows : installer [iTunes et iCloud *hors Microsoft Store*](https://sideloadly.io/#download) puis [Sideloadly](https://sideloadly.io).
-3. Brancher l'iPhone en USB, glisser `VersGeneve.ipa` dans Sideloadly, entrer son Apple ID, **Start**.
+3. Brancher l'iPhone en USB, glisser `ObjectifMarathon.ipa` dans Sideloadly, entrer son Apple ID, **Start**.
 4. Sur l'iPhone : **Réglages > Général > VPN et gestion de l'appareil** → faire confiance à son Apple ID ; **Réglages > Confidentialité et sécurité > Mode développeur** → activer (redémarrage).
 5. Au premier lancement : localisation **Toujours**.
 

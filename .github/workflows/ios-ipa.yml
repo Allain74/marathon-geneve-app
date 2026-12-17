@@ -37,8 +37,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild \
-            -workspace ios/VersGeneve.xcworkspace \
-            -scheme VersGeneve \
+            -workspace ios/ObjectifMarathon.xcworkspace \
+            -scheme ObjectifMarathon \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -51,9 +51,9 @@ jobs:
       - name: Emballer le .ipa
         run: |
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/VersGeneve.app Payload/
-          zip -qry VersGeneve.ipa Payload
-          ls -lh VersGeneve.ipa
+          cp -R build/Build/Products/Release-iphoneos/ObjectifMarathon.app Payload/
+          zip -qry ObjectifMarathon.ipa Payload
+          ls -lh ObjectifMarathon.ipa
 
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -64,6 +64,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: VersGeneve-ipa
-          path: VersGeneve.ipa
+          name: ObjectifMarathon-ipa
+          path: ObjectifMarathon.ipa
           retention-days: 30

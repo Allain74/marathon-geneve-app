@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Vers Genève",
+    "name": "Objectif Marathon",
     "slug": "vers-geneve",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -12,8 +12,8 @@
       "supportsTablet": false,
       "infoPlist": {
         "UIBackgroundModes": ["location", "audio"],
-        "NSLocationWhenInUseUsageDescription": "Vers Genève mesure la distance de ta course pour jouer les messages au bon kilomètre.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Vers Genève suit ta course écran verrouillé pour jouer les messages au bon kilomètre et partager ta position en direct.",
+        "NSLocationWhenInUseUsageDescription": "Objectif Marathon mesure la distance de ta course pour jouer les messages au bon kilomètre.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Objectif Marathon suit ta course écran verrouillé pour jouer les messages au bon kilomètre et partager ta position en direct.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -31,7 +31,7 @@
         "expo-location",
         {
           "isIosBackgroundLocationEnabled": true,
-          "locationAlwaysAndWhenInUsePermission": "Vers Genève suit ta course écran verrouillé pour jouer les messages au bon kilomètre et partager ta position en direct."
+          "locationAlwaysAndWhenInUsePermission": "Objectif Marathon suit ta course écran verrouillé pour jouer les messages au bon kilomètre et partager ta position en direct."
         }
       ],
       [

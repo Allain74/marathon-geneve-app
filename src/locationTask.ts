@@ -111,12 +111,12 @@ export type StartResult = { ok: true } | { ok: false; reason: string };
 
 export async function startRun(title: string, testMultiplier: number, target: Target, goal: Goal | null): Promise<StartResult> {
   const fg = await Location.requestForegroundPermissionsAsync();
-  if (fg.status !== 'granted') return { ok: false, reason: 'Localisation refusée. Autorise-la dans Réglages > Vers Genève.' };
+  if (fg.status !== 'granted') return { ok: false, reason: 'Localisation refusée. Autorise-la dans Réglages > Objectif Marathon.' };
   const bg = await Location.requestBackgroundPermissionsAsync();
   if (bg.status !== 'granted') {
     return {
       ok: false,
-      reason: 'Il faut la localisation « Toujours » pour suivre la course écran verrouillé : Réglages > Vers Genève > Position > Toujours.',
+      reason: 'Il faut la localisation « Toujours » pour suivre la course écran verrouillé : Réglages > Objectif Marathon > Position > Toujours.',
     };
   }
   await configureAudio();

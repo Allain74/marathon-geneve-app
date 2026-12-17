@@ -1,4 +1,4 @@
--- Schéma Supabase de l'appli « Vers Genève ».
+-- Schéma Supabase de l'appli « Objectif Marathon ».
 -- À coller une fois dans Supabase > SQL Editor > New query, puis Run.
 -- Remplacer CHANGE-MOI par une phrase secrète (la « clé coureur ») avant de lancer.
 

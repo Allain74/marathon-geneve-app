@@ -3,71 +3,102 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vers Genève : messages et course en direct</title>
+<title>Objectif Marathon</title>
+<meta name="description" content="Messages vocaux, suivi en direct, historique et calendrier d'entraînement d'Allain jusqu'au marathon de Genève.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#141012;--card:#211a1d;--card2:#2c2327;--ink:#f6f1ec;--muted:#b9aca6;--red:#d0202f;--yellow:#f6c400;--line:#3a2e32;--ok:#6fdc9c;--bad:#ff8a80}
+:root{--bg:#141012;--card:#211a1d;--card2:#2c2327;--ink:#f6f1ec;--muted:#b9aca6;--red:#d0202f;--yellow:#f6c400;--line:#3a2e32;--ok:#6fdc9c;--bad:#ff8a80;--blue:#4fb3ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-header{position:relative;background:linear-gradient(115deg,var(--yellow) 0 52%,var(--red) 52%);color:#141012;padding:36px 16px 56px}
+header{position:relative;background:linear-gradient(115deg,var(--yellow) 0 58%,var(--red) 58%);color:#141012;padding:28px 16px 52px}
 .hwrap,main,.tabs,footer{max-width:860px;margin:0 auto}
-.hwrap{display:flex;gap:20px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
-.eyebrow{margin:0 0 8px;font-weight:700;font-size:14px}
-h1{font-size:clamp(36px,8vw,56px);line-height:1.02;margin:0;font-weight:800;letter-spacing:-.02em;max-width:11ch}
-.lead{margin:12px 0 0;font-size:17px;font-weight:500;max-width:34ch}
-.cd{background:#141012;color:var(--ink);border-radius:20px;padding:14px 18px;text-align:center;min-width:120px}
-.cd b{display:block;font-size:44px;line-height:1;color:var(--yellow);font-variant-numeric:tabular-nums}
-.cd span{font-size:13px;color:var(--muted)}
-.route{position:absolute;left:0;right:0;bottom:8px;width:100%;height:40px;opacity:.55}
-.tabs{display:flex;gap:6px;padding:6px;margin:-26px auto 0;position:sticky;top:8px;z-index:500;background:var(--card);border-radius:16px;box-shadow:0 8px 24px #0008;width:calc(100% - 32px)}
-.tabs a{flex:1;text-align:center;padding:12px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:700;min-height:44px}
+.hwrap{display:flex;gap:16px;align-items:center;justify-content:space-between}
+.eyebrow{margin:0 0 6px;font-weight:700;font-size:14px}
+h1{font-size:clamp(32px,8vw,52px);line-height:1.02;margin:0;font-weight:800;letter-spacing:-.02em}
+.cd{background:#141012;color:var(--ink);border-radius:18px;padding:12px 16px;text-align:center;flex:none}
+.cd b{display:block;font-size:clamp(30px,8vw,42px);line-height:1;color:var(--yellow);font-variant-numeric:tabular-nums}
+.cd span{font-size:12px;color:var(--muted)}
+.route{position:absolute;left:0;right:0;bottom:10px;width:100%;height:34px;opacity:.5}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px;margin:-28px auto 0;position:sticky;top:8px;z-index:500;background:var(--card);border-radius:16px;box-shadow:0 8px 24px #000a;width:calc(100% - 32px)}
+.tabs a{text-align:center;padding:10px 2px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px}
 .tabs a[aria-selected=true]{background:var(--yellow);color:#141012}
-main{padding:20px 16px 40px;display:grid;gap:18px}
-section{background:var(--card);border-radius:22px;padding:22px}
+.tabs .dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink 1.2s infinite}
+main{padding:18px 16px 32px}
+.view{display:grid;gap:16px}
+section{background:var(--card);border-radius:22px;padding:20px}
 h2{margin:0 0 4px;font-size:26px;line-height:1.15;letter-spacing:-.01em}
 h3{font-size:17px;margin:20px 0 8px}
 .muted{color:var(--muted);font-size:14px}
-.live{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:3px 10px 3px 22px;font-size:12px;font-weight:800;margin-left:8px;vertical-align:middle;position:relative}
-.live::before{content:"";position:absolute;left:9px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
-@keyframes blink{50%{opacity:.2}}
-.empty{display:grid;gap:4px;background:var(--card2);border-radius:16px;padding:18px;margin-top:12px}
-.empty span{color:var(--muted);font-size:15px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
-.stats div{background:var(--card2);border-radius:16px;padding:12px}
-.stats b{display:block;font-size:clamp(24px,7vw,40px);font-variant-numeric:tabular-nums;line-height:1.05}
-.stats div:first-child b{color:var(--yellow)}
-.stats span{color:var(--muted);font-size:13px}
-#map{height:340px;border-radius:16px;background:var(--card2);margin-top:16px}
-.g{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
-.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:99px}
-.g b{font-variant-numeric:tabular-nums}.ahead{color:var(--ok)}.behind{color:var(--bad)}
-.sp{display:grid;grid-template-columns:4em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:5px 0;font-variant-numeric:tabular-nums}
-.sp .bar i{background:var(--red)}
-#send{border-top:6px solid var(--red)}
-label{display:block;font-weight:700;margin:18px 0 8px}
+.lead{color:var(--muted);margin:4px 0 0}
+label,.lbl{display:block;font-weight:700;margin:18px 0 8px}
 .chosen{color:var(--yellow);margin-left:6px}
-input,textarea{width:100%;font:16px Archivo,system-ui,sans-serif;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px}
-.kms{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:228px;overflow-y:auto;padding:2px}
-.kms button{min-height:44px;padding:0;border-radius:10px;background:var(--card2);color:var(--ink);font:700 15px Archivo,system-ui,sans-serif;border:1px solid var(--line)}
-.kms button.fin{grid-column:span 2}
-.kms button[aria-checked=true]{background:var(--yellow);color:#141012;border-color:var(--yellow)}
+input{width:100%;font:16px Archivo,system-ui,sans-serif;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px}
 button{font:700 17px Archivo,system-ui,sans-serif;border:0;border-radius:14px;padding:14px 18px;min-height:48px;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{background:var(--card2);color:var(--ink);border:1px solid var(--line);text-align:left;padding:12px 14px;font-size:16px;line-height:1.25}
+.seg button small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:3px}
+.seg button[aria-checked=true]{background:var(--yellow);color:#141012;border-color:var(--yellow)}
+.seg button[aria-checked=true] small{color:#3a2e00}
+.kms{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:232px;overflow-y:auto;padding:2px}
+.kms button{min-height:44px;padding:0;border-radius:10px;background:var(--card2);color:var(--ink);font-size:15px;border:1px solid var(--line)}
+.kms button.fin{grid-column:span 2}
+.kms button[aria-checked=true]{background:var(--yellow);color:#141012;border-color:var(--yellow)}
 .recbox{display:flex;gap:16px;align-items:center;background:var(--card2);border-radius:18px;padding:14px}
 .recbox b{display:block}
 .rec{width:72px;height:72px;border-radius:50%;padding:0;background:var(--red);flex:none;position:relative}
 .rec i{position:absolute;inset:0;margin:auto;width:24px;height:24px;border-radius:50%;background:#fff;transition:all .2s}
 .rec.on i{border-radius:5px;width:22px;height:22px}
-.rec.on{box-shadow:0 0 0 0 #d0202faa;animation:pulse 1.4s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 16px #d0202f00}}
+.rec.on{animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #d0202faa}70%{box-shadow:0 0 0 16px #d0202f00}}
+@keyframes blink{50%{opacity:.25}}
 .ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-size:15px;margin-top:10px}
 .primary{background:var(--yellow);color:#141012;width:100%;margin-top:22px;font-size:18px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 audio{width:100%;margin-top:12px}
 .msg{margin-top:12px;padding:14px;border-radius:12px;background:var(--card2)}
 .msg.ok{background:#1f3a2b}.msg.err{background:#4a1f24}
+#send{border-top:6px solid var(--red)}
+.live{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:3px 10px 3px 22px;font-size:12px;font-weight:800;margin-left:8px;vertical-align:middle;position:relative}
+.live::before{content:"";position:absolute;left:9px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+.empty{display:grid;gap:6px;background:var(--card2);border-radius:16px;padding:18px;margin-top:12px}
+.empty span{color:var(--muted);font-size:15px}
+.empty a{color:var(--yellow);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.stats div{background:var(--card2);border-radius:16px;padding:12px}
+.stats b{display:block;font-size:clamp(22px,7vw,38px);font-variant-numeric:tabular-nums;line-height:1.05}
+.stats div:first-child b{color:var(--yellow)}
+.stats span{color:var(--muted);font-size:13px}
+#map{height:340px;border-radius:16px;background:var(--card2);margin-top:14px}
+.g{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
+.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:99px}
+.g b{font-variant-numeric:tabular-nums}.ahead{color:var(--ok)}.behind{color:var(--bad)}
+.sp{display:grid;grid-template-columns:4em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:5px 0;font-variant-numeric:tabular-nums}
+.sp .bar i{background:var(--red)}
+.back{background:var(--card2);color:var(--ink);font-size:15px;min-height:40px;padding:8px 14px;margin-bottom:8px}
+.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.totals div{background:var(--card2);border-radius:16px;padding:12px}
+.totals b{display:block;font-size:26px;line-height:1.1;color:var(--yellow);font-variant-numeric:tabular-nums}
+.totals span{color:var(--muted);font-size:13px}
+.runs{display:grid;gap:8px;margin-top:14px}
+.runrow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card2);border-radius:16px;padding:12px;color:var(--ink);text-decoration:none;text-align:left;width:100%;font-weight:400;font-size:16px}
+.runrow:hover{background:#352a2f}
+.date{background:var(--bg);border-radius:12px;text-align:center;padding:6px 0;line-height:1.1}
+.date b{display:block;font-size:20px}.date span{font-size:11px;color:var(--muted);text-transform:uppercase}
+.runrow strong{display:block}
+.runrow .km{font-size:22px;font-weight:800;color:var(--yellow);font-variant-numeric:tabular-nums;text-align:right}
+.runrow .km small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.week{margin-top:18px}
+.week h3{margin:0 0 8px;color:var(--muted);font-size:14px}
+.sess{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card2);border-radius:16px;padding:12px;margin-bottom:6px}
+.sess.next{outline:2px solid var(--yellow)}
+.sess.race{background:linear-gradient(90deg,#3a1a1e,var(--card2))}
+.chip{display:inline-block;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:6px;background:var(--line);color:var(--ink)}
+.t-long{background:var(--yellow);color:#141012}.t-quality{background:var(--red);color:#fff}.t-race{background:#fff;color:#141012}.t-easy{background:#2f4a3a;color:var(--ok)}
+.sess .km{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.sess p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.nextTag{color:var(--yellow);font-weight:800;font-size:12px}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -77,72 +108,102 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
 <header>
   <div class="hwrap">
     <div>
-      <p class="eyebrow">Marathon de Genève · 9 mai 2027</p>
-      <h1>Allain vers Genève</h1>
-      <p class="lead">Suis ses entraînements en direct et glisse-lui un message vocal : il l'entendra dans ses écouteurs, au kilomètre que tu choisis.</p>
+      <p class="eyebrow">Marathon de Genève · dimanche 9 mai 2027</p>
+      <h1>Objectif Marathon</h1>
     </div>
-    <div class="cd"><b id="cdBig">–</b><span>jours avant le départ</span></div>
+    <div class="cd"><b id="cdBig">–</b><span>jours</span></div>
   </div>
   <svg class="route" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48 C60 10 110 58 170 30 S290 4 340 26 S390 40 400 20" fill="none" stroke="#141012" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/></svg>
 </header>
 <nav class="tabs" role="tablist">
-  <a href="#entrainement" id="tabTrain" role="tab">Entraînement</a>
-  <a href="#marathon" id="tabRace" role="tab">Marathon</a>
+  <a href="#messages" data-tab="messages" role="tab">Messages</a>
+  <a href="#direct" data-tab="direct" role="tab"><span id="tabDot" class="dot" hidden></span>Direct</a>
+  <a href="#historique" data-tab="historique" role="tab">Historique</a>
+  <a href="#calendrier" data-tab="calendrier" role="tab">Calendrier</a>
 </nav>
 <main>
-  <section id="countdown" hidden>
-    <h2 id="cdTitle"></h2>
-    <p class="muted">Départ dimanche 9 mai 2027 à 9h00. Le jour J, sa course apparaîtra ici en direct.</p>
-  </section>
-  <section id="live">
-    <h2>Suivi <span id="liveBadge" class="live" hidden>EN DIRECT</span></h2>
-    <p id="liveTitle" class="muted">Chargement…</p>
-    <div id="empty" class="empty" hidden><b>Pas de course en ce moment</b><span>Dès qu'il appuie sur Démarrer, sa position, sa distance et son allure apparaissent ici, mises à jour toutes les 20 secondes.</span></div>
-    <div class="stats" id="statsBox">
-      <div><b id="sDist">–</b><span>km</span></div>
-      <div><b id="sTime">–</b><span>temps</span></div>
-      <div><b id="sPace">–</b><span>allure /km</span></div>
-    </div>
-    <div id="goal" hidden>
-      <h3>Objectif et réalisé</h3>
-      <p id="gNote" class="muted"></p>
-      <div id="gRows"></div>
-    </div>
-    <div id="map"></div>
-    <div id="splitsBox" hidden>
-      <h3>Kilomètre par kilomètre</h3>
-      <div id="splits"></div>
-    </div>
-    <p id="liveUpdated" class="muted"></p>
-  </section>
-
-  <section id="send">
-    <h2>Laisser un message vocal</h2>
-    <p class="muted" id="sendIntro"></p>
-    <form id="form">
-      <label for="author">Ton prénom</label>
-      <input id="author" maxlength="60" required autocomplete="given-name">
-      <label id="kmLabel">Au kilomètre <span id="kmChosen" class="chosen"></span></label>
-      <input type="hidden" id="km">
-      <div class="kms" id="kms" role="radiogroup" aria-labelledby="kmLabel"></div>
-      <label>Ton message (90 secondes max)</label>
-      <div class="recbox">
-        <button type="button" id="recBtn" class="rec" aria-label="Enregistrer"><i></i></button>
-        <div><b id="recState">Touche le micro pour enregistrer</b><span id="recTime" class="muted"></span></div>
-      </div>
-      <div class="row">
+  <!-- 1. Messages -->
+  <div class="view" id="v-messages">
+    <section id="send">
+      <h2>Laisser un message vocal</h2>
+      <p class="lead">Il l'entendra dans ses écouteurs au kilomètre que tu choisis, sa musique en pause le temps du message.</p>
+      <form id="form">
+        <label for="author">Ton prénom</label>
+        <input id="author" maxlength="60" required autocomplete="given-name">
+        <span class="lbl" id="forLabel">Pour quelle course ?</span>
+        <div class="seg" role="radiogroup" aria-labelledby="forLabel">
+          <button type="button" role="radio" data-target="training" aria-checked="true">Sa prochaine sortie<small id="nextSessTxt">ou celle en cours</small></button>
+          <button type="button" role="radio" data-target="marathon" aria-checked="false">Le marathon<small>dimanche 9 mai, 9h</small></button>
+        </div>
+        <span class="lbl" id="kmLabel">Au kilomètre <span id="kmChosen" class="chosen"></span></span>
+        <input type="hidden" id="km">
+        <div class="kms" id="kms" role="radiogroup" aria-labelledby="kmLabel"></div>
+        <span class="lbl">Ton message (90 secondes max)</span>
+        <div class="recbox">
+          <button type="button" id="recBtn" class="rec" aria-label="Enregistrer"><i></i></button>
+          <div><b id="recState">Touche le micro pour enregistrer</b><span id="recTime" class="muted"></span></div>
+        </div>
         <button type="button" id="fileBtn" class="ghost">Ou choisir un fichier audio</button>
         <input type="file" id="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,.m4a,.mp3,.wav,.aac" hidden>
+        <audio id="preview" controls hidden></audio>
+        <button type="submit" id="sendBtn" class="primary">Envoyer le message</button>
+        <div id="sendMsg" class="msg" hidden></div>
+      </form>
+    </section>
+  </div>
+
+  <!-- 2. Suivi en direct -->
+  <div class="view" id="v-direct" hidden>
+    <section id="live">
+      <button type="button" class="back" id="backLive" hidden>← Retour au direct</button>
+      <h2><span id="liveH">En direct</span> <span id="liveBadge" class="live" hidden>EN COURS</span></h2>
+      <p id="liveTitle" class="muted"></p>
+      <div id="empty" class="empty" hidden><b>Pas de course en ce moment</b><span>Dès qu'il appuie sur Démarrer, sa position, sa distance et son allure apparaissent ici, mises à jour toutes les 20 secondes.</span><a href="#calendrier">Voir sa prochaine séance</a></div>
+      <div id="runBox" hidden>
+        <div class="stats">
+          <div><b id="sDist">–</b><span>km</span></div>
+          <div><b id="sTime">–</b><span>temps</span></div>
+          <div><b id="sPace">–</b><span>allure /km</span></div>
+        </div>
+        <div id="goal" hidden>
+          <h3>Objectif et réalisé</h3>
+          <p id="gNote" class="muted"></p>
+          <div id="gRows"></div>
+        </div>
+        <div id="map"></div>
+        <div id="splitsBox" hidden>
+          <h3>Kilomètre par kilomètre</h3>
+          <div id="splits"></div>
+        </div>
+        <p id="liveUpdated" class="muted"></p>
       </div>
-      <audio id="preview" controls hidden></audio>
-      <label for="note">Petit mot (facultatif, visible par lui dans l'appli)</label>
-      <input id="note" maxlength="300">
-      <button type="submit" id="sendBtn" class="primary">Envoyer le message</button>
-      <div id="sendMsg" class="msg" hidden></div>
-    </form>
-  </section>
+    </section>
+  </div>
+
+  <!-- 3. Historique -->
+  <div class="view" id="v-historique" hidden>
+    <section>
+      <h2>Historique</h2>
+      <p class="lead">Toutes ses sorties suivies avec l'appli. Touche une sortie pour voir son tracé.</p>
+      <div class="totals">
+        <div><b id="tRuns">–</b><span>sorties</span></div>
+        <div><b id="tKm">–</b><span>km</span></div>
+        <div><b id="tTime">–</b><span>de course</span></div>
+      </div>
+      <div class="runs" id="runs"></div>
+    </section>
+  </div>
+
+  <!-- 4. Calendrier -->
+  <div class="view" id="v-calendrier" hidden>
+    <section>
+      <h2>Calendrier</h2>
+      <p class="lead">Ses prochains entraînements et courses jusqu'au marathon.</p>
+      <div id="cal"></div>
+    </section>
+  </div>
 </main>
-<footer>Fait pour Allain, du premier footing à la ligne d'arrivée du quai Wilson.</footer>
+<footer>Fait pour Allain, du premier footing à la ligne d'arrivée.</footer>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -150,181 +211,113 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
 const cfg = window.VG_CONFIG || {};
 const base = (cfg.supabaseUrl || '').replace(/\/+$/, '');
 const key = cfg.supabaseKey || '';
+const configured = Boolean(base && key);
 const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function hdr(extra = {}) {
   const h = { apikey: key, ...extra };
   if (!key.startsWith('sb_')) h.Authorization = 'Bearer ' + key;
   return h;
 }
-const configured = Boolean(base && key);
+const api = (path) => fetch(base + path, { headers: hdr() }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const RACE_TITLE = 'Marathon de Genève';
+const RACE = new Date(2027, 4, 9, 9);
+const DAYS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+const MONTHS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parseDay = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 
-// ---------- Suivi en direct ----------
-let map, line, dot;
 function fmtTime(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
 }
-function fmtPace(ms, m) {
-  if (m < 50) return '–';
-  const spk = ms / 1000 / (m / 1000);
-  return Math.floor(spk / 60) + ':' + String(Math.min(59, Math.round(spk % 60))).padStart(2, '0');
-}
-function initMap() {
-  if (map || !window.L) return;
-  map = L.map('map', { zoomControl: true, attributionControl: true }).setView([46.2044, 6.1432], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '© OpenStreetMap',
-  }).addTo(map);
-  line = L.polyline([], { color: '#f6c400', weight: 5 }).addTo(map);
-  dot = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#d0202f', fillOpacity: 1 });
-}
-let lastRunId = null, lastCount = 0, allPts = [];
-const RACE_TITLE = 'Marathon de Genève';
-let tab = 'entrainement';
-function resetLive() {
-  lastRunId = null; lastCount = 0; allPts = [];
-  if (line) line.setLatLngs([]);
-  if (dot && map) dot.remove();
-  ['sDist', 'sTime', 'sPace'].forEach((id) => ($(id).textContent = '–'));
-  $('liveBadge').hidden = true; $('goal').hidden = true; $('splitsBox').hidden = true; $('liveUpdated').textContent = '';
-}
+const fmtP = (sec) => { const r = Math.round(sec); return Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'); };
+const paceOf = (ms, m) => (m < 50 ? '–' : fmtP(ms / 1000 / (m / 1000)));
+
+$('cdBig').textContent = Math.max(0, Math.ceil((RACE - new Date()) / 86400000));
+
+// ---------- Onglets ----------
+const TABS = ['messages', 'direct', 'historique', 'calendrier'];
+let tab = 'messages';
 function showTab() {
-  tab = location.hash === '#marathon' ? 'marathon' : 'entrainement';
-  $('tabTrain').setAttribute('aria-selected', tab === 'entrainement');
-  $('tabRace').setAttribute('aria-selected', tab === 'marathon');
-  $('sendIntro').textContent = tab === 'marathon'
-    ? 'Il sera joué dans ses écouteurs pendant le marathon, au kilomètre que tu choisis, par-dessus sa musique.'
-    : 'Il sera joué pendant sa sortie en cours (tout de suite s’il a déjà passé ce km) ou la prochaine.';
-  const days = Math.ceil((new Date(2027, 4, 9, 9) - new Date()) / 86400000);
-  $('countdown').hidden = tab !== 'marathon';
-  $('cdBig').textContent = days > 0 ? days : '0';
-  buildKms(tab === 'marathon' ? 42 : 30);
-  $('cdTitle').textContent = days > 0 ? 'J-' + days + ' avant le marathon' : 'C’est le jour J !';
-  $('live').hidden = false;
-  resetLive();
-  refreshLive().then(() => { if (map) map.invalidateSize(); });
+  const h = location.hash.slice(1);
+  tab = TABS.includes(h) ? h : 'messages';
+  TABS.forEach((t) => { $('v-' + t).hidden = t !== tab; });
+  document.querySelectorAll('.tabs a').forEach((a) => a.setAttribute('aria-selected', a.dataset.tab === tab));
+  if (tab === 'direct') { refreshLive().then(() => map && map.invalidateSize()); }
+  if (tab === 'historique') loadHistory();
+  if (tab === 'calendrier') renderCal();
 }
 window.addEventListener('hashchange', showTab);
-async function refreshLive() {
-  if (!configured) { $('liveTitle').textContent = 'Page pas encore configurée.'; return; }
-  try {
-    const filter = tab === 'marathon' ? 'title=eq.' : 'title=neq.';
-    const runs = await fetch(base + '/rest/v1/runs?select=*&' + filter + encodeURIComponent(RACE_TITLE) + '&order=started_at.desc&limit=1', { headers: hdr() }).then((r) => r.json());
-    const run = runs[0];
-    $('live').hidden = !run && tab === 'marathon';
-    $('empty').hidden = !!run; $('statsBox').hidden = !run; $('map').hidden = !run;
-    if (!run) { $('liveTitle').textContent = ''; resetLive(); return; }
-    const live = run.status === 'live';
-    runStartT = Date.parse(run.started_at);
-    $('liveBadge').hidden = !live;
-    $('liveTitle').textContent = (run.title || 'Course') + (live ? '' : ' · terminée');
-    const end = live ? Date.now() : Date.parse(run.ended_at || run.last_at || run.started_at);
-    const elapsed = end - Date.parse(run.started_at);
-    const dist = Number(run.distance_m) || 0;
-    $('sDist').textContent = (dist / 1000).toFixed(2);
-    $('sTime').textContent = fmtTime(elapsed);
-    $('sPace').textContent = fmtPace(elapsed, dist);
-    if (run.last_at) {
-      const ago = Math.round((Date.now() - Date.parse(run.last_at)) / 1000);
-      $('liveUpdated').textContent = 'Dernière position reçue ' + (ago < 60 ? 'il y a ' + ago + ' s' : 'à ' + new Date(run.last_at).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })) + '.';
-    }
-    renderGoal(run, dist, elapsed);
-    initMap();
-    if (!map) return;
-    map.invalidateSize();
-    if (run.id !== lastRunId) { lastRunId = run.id; lastCount = 0; allPts = []; line.setLatLngs([]); }
-    const pts = await fetch(base + '/rest/v1/run_points?select=lat,lng,t,distance_m&run_id=eq.' + encodeURIComponent(run.id) + '&order=t.asc&offset=' + lastCount + '&limit=1000', { headers: hdr() }).then((r) => r.json());
-    if (Array.isArray(pts) && pts.length) {
-      lastCount += pts.length;
-      allPts = allPts.concat(pts);
-      renderSplits();
-      pts.forEach((p) => line.addLatLng([p.lat, p.lng]));
-      const lastPt = pts[pts.length - 1];
-      dot.setLatLng([lastPt.lat, lastPt.lng]).addTo(map);
-      if (lastCount === pts.length) map.fitBounds(line.getBounds(), { padding: [30, 30], maxZoom: 16 });
-      else if (live) map.panTo([lastPt.lat, lastPt.lng]);
-    }
-  } catch (e) {
-    $('liveUpdated').textContent = 'Connexion impossible, nouvel essai dans 15 s.';
-  }
+
+// ---------- Calendrier (séances prévues) ----------
+let sessions = [];
+const typeClass = (t) => /longue/i.test(t) ? 't-long' : /course/i.test(t) ? 't-race' : /footing|récup|renfo/i.test(t) ? 't-easy' : 't-quality';
+function upcoming() { const today = ymd(new Date()); return sessions.filter((s) => s.date >= today); }
+function renderCal() {
+  const list = upcoming();
+  if (!list.length) { $('cal').innerHTML = '<p class="muted">Aucune séance à venir.</p>'; return; }
+  const weeks = [];
+  list.forEach((s) => {
+    const d = parseDay(s.date), mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const k = ymd(mon);
+    let w = weeks.find((x) => x.k === k);
+    if (!w) weeks.push(w = { k, mon, items: [] });
+    w.items.push(s);
+  });
+  const today = ymd(new Date());
+  $('cal').innerHTML = weeks.map((w) => `<div class="week"><h3>Semaine du ${w.mon.getDate()} ${MONTHS[w.mon.getMonth()]}</h3>` +
+    w.items.map((s, i) => {
+      const d = parseDay(s.date), isNext = s === list[0], race = s.type === 'Course';
+      return `<div class="sess${isNext ? ' next' : ''}${race ? ' race' : ''}">
+        <div class="date"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
+        <div><span class="chip ${typeClass(s.type)}">${esc(s.type)}</span>${isNext ? `<span class="nextTag">${s.date === today ? "AUJOURD'HUI" : 'PROCHAINE'}</span>` : ''}<strong style="display:block;margin-top:4px">${esc(s.title)}</strong><p>${esc(s.paces)}</p></div>
+        <div class="km">${String(s.km).replace('.', ',')} km</div></div>`;
+    }).join('') + '</div>').join('');
 }
-const fmtP = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60) === 60 ? 59 : Math.round(sec % 60)).padStart(2, '0');
-function renderGoal(run, dist, elapsed) {
-  const has = run.goal_km || run.goal_pace_s || run.goal_note;
-  $('goal').hidden = !has;
-  if (!has) return;
-  $('gNote').textContent = run.goal_note || '';
-  const rows = [];
-  if (run.goal_km) {
-    const pct = Math.min(100, (dist / 1000 / run.goal_km) * 100);
-    rows.push(`<div class="g"><span>Distance</span><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><b>${(dist / 1000).toFixed(2)} / ${Number(run.goal_km)} km</b></div>`);
+fetch('seances.json').then((r) => r.json()).then((d) => {
+  sessions = d;
+  const n = upcoming()[0];
+  if (n) {
+    const d = parseDay(n.date), today = ymd(new Date());
+    $('nextSessTxt').textContent = (n.date === today ? "Aujourd'hui" : DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]) + ' · ' + n.title + ' · ' + String(n.km).replace('.', ',') + ' km';
+    if (target === 'training') buildKms();
   }
-  if (run.goal_pace_s && dist > 200) {
-    const avg = elapsed / 1000 / (dist / 1000), diff = Math.round(avg - run.goal_pace_s);
-    const cls = diff <= 0 ? 'ahead' : 'behind';
-    const txt = diff === 0 ? 'pile dans l’allure' : (diff < 0 ? Math.abs(diff) + ' s/km plus vite' : diff + ' s/km plus lent');
-    rows.push(`<div class="g"><span>Allure</span><span>${fmtP(avg)} réel · objectif ${fmtP(run.goal_pace_s)}</span><b class="${cls}">${txt}</b></div>`);
-  } else if (run.goal_pace_s) {
-    rows.push(`<div class="g"><span>Allure</span><span>objectif ${fmtP(run.goal_pace_s)} /km</span><b></b></div>`);
-  }
-  $('gRows').innerHTML = rows.join('');
-}
-function renderSplits() {
-  const out = [];
-  let prevT = null, prevD = 0, km = 1;
-  for (const p of allPts) {
-    const t = Date.parse(p.t), d = Number(p.distance_m);
-    if (prevT === null) { prevT = t; prevD = d; continue; }
-    while (d >= km * 1000) {
-      const frac = (km * 1000 - prevD) / Math.max(1, d - prevD);
-      const cross = prevT + frac * (t - prevT);
-      out.push({ km, t: cross });
-      km++;
-    }
-    prevT = t; prevD = d;
-  }
-  let last = runStartT || (allPts.length ? Date.parse(allPts[0].t) : 0);
-  const secs = out.map((s) => { const v = (s.t - last) / 1000; last = s.t; return v; });
-  $('splitsBox').hidden = !secs.length;
-  const max = Math.max(...secs, 1);
-  $('splits').innerHTML = secs.map((v, i) => `<div class="sp"><span>km ${i + 1}</span><div class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div><b>${fmtP(v)}</b></div>`).join('');
-}
-let runStartT = 0;
-showTab();
-setInterval(refreshLive, 15000);
+  if (tab === 'calendrier') renderCal();
+}).catch(() => {});
 
 // ---------- Message vocal ----------
 const kmSel = $('km');
-function buildKms(max) {
-  const list = Array.from({ length: max }, (_, i) => i + 1);
-  $('kms').innerHTML = list.map((k) => `<button type="button" role="radio" aria-checked="false" data-km="${k}">${k}</button>`).join('') +
-    (max === 42 ? '<button type="button" role="radio" aria-checked="false" data-km="42.2" class="fin">Arrivée</button>' : '');
+let target = 'training';
+function buildKms() {
+  const n = upcoming()[0];
+  const max = target === 'marathon' ? 42 : Math.max(5, Math.min(42, Math.ceil(n && n.type !== 'Renfo' && n.km ? n.km : 25)));
+  $('kms').innerHTML = Array.from({ length: max }, (_, i) => i + 1).map((k) => `<button type="button" role="radio" aria-checked="false" data-km="${k}">${k}</button>`).join('') +
+    (target === 'marathon' ? '<button type="button" role="radio" aria-checked="false" data-km="42.2" class="fin">Arrivée</button>' : '');
   kmSel.value = ''; $('kmChosen').textContent = '';
 }
+document.querySelector('.seg').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-target]'); if (!b) return;
+  target = b.dataset.target;
+  document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-checked', x === b));
+  buildKms();
+});
 $('kms').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-km]'); if (!b) return;
   $('kms').querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', x === b));
   kmSel.value = b.dataset.km;
   $('kmChosen').textContent = b.dataset.km === '42.2' ? '· arrivée' : '· km ' + b.dataset.km;
 });
+buildKms();
 
-let blob = null, ext = 'wav', mime = 'audio/wav';
-let rec = null;
+let blob = null, ext = 'wav', mime = 'audio/wav', rec = null;
 const MAX_SEC = 90, OUT_RATE = 22050;
-
-function setPreview(b) {
-  blob = b;
-  const a = $('preview');
-  a.src = URL.createObjectURL(b);
-  a.hidden = false;
-}
-
+function setPreview(b) { blob = b; const a = $('preview'); a.src = URL.createObjectURL(b); a.hidden = false; }
 function encodeWav(chunks, inRate) {
-  let len = chunks.reduce((n, c) => n + c.length, 0);
+  const len = chunks.reduce((n, c) => n + c.length, 0);
   const all = new Float32Array(len);
   let o = 0; chunks.forEach((c) => { all.set(c, o); o += c.length; });
-  // Rééchantillonnage simple + normalisation pour bien passer par-dessus la musique.
   const ratio = inRate / OUT_RATE, outLen = Math.floor(all.length / ratio);
   const out = new Float32Array(outLen);
   let peak = 0.0001;
@@ -347,7 +340,6 @@ function encodeWav(chunks, inRate) {
   }
   return new Blob([buf], { type: 'audio/wav' });
 }
-
 async function startRec() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -391,29 +383,21 @@ $('file').addEventListener('change', () => {
   if (f.size > 10 * 1024 * 1024) { showMsg('Fichier trop lourd (10 Mo maximum).', true); return; }
   ext = e === 'mp4' ? 'm4a' : e; mime = types[e];
   setPreview(f);
-  $('recTime').textContent = f.name;
+  $('recState').textContent = 'Fichier choisi'; $('recTime').textContent = f.name;
 });
-
-function showMsg(text, err) {
-  const m = $('sendMsg');
-  m.textContent = text; m.hidden = false;
-  m.className = 'msg ' + (err ? 'err' : 'ok');
-}
+function showMsg(text, err) { const m = $('sendMsg'); m.textContent = text; m.hidden = false; m.className = 'msg ' + (err ? 'err' : 'ok'); }
 
 $('form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   if (!configured) { showMsg('Page pas encore configurée.', true); return; }
   if (rec) stopRec();
   if (!blob) { showMsg('Enregistre un message ou choisis un fichier.', true); return; }
-  const author = $('author').value.trim(), km = Number(kmSel.value), note = $('note').value.trim();
-  const target = tab === 'marathon' ? 'marathon' : 'training';
+  const author = $('author').value.trim(), km = Number(kmSel.value), note = '';
   if (!author || !kmSel.value) { showMsg('Indique ton prénom et le kilomètre.', true); return; }
   const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Envoi…';
   try {
     const path = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.' + ext;
-    const up = await fetch(base + '/storage/v1/object/voices/' + path, {
-      method: 'POST', headers: hdr({ 'Content-Type': mime, 'x-upsert': 'false' }), body: blob,
-    });
+    const up = await fetch(base + '/storage/v1/object/voices/' + path, { method: 'POST', headers: hdr({ 'Content-Type': mime, 'x-upsert': 'false' }), body: blob });
     if (!up.ok) throw new Error('fichier : ' + up.status);
     const ins = await fetch(base + '/rest/v1/messages', {
       method: 'POST',
@@ -421,16 +405,150 @@ $('form').addEventListener('submit', async (ev) => {
       body: JSON.stringify({ author, km, target, audio_path: path, note: note || null }),
     });
     if (!ins.ok) throw new Error('message : ' + ins.status);
-    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'marathon' ? 'pendant le marathon, ' : 'pendant sa sortie (tout de suite s’il court et a dépassé ce km), ') + (km === 42.2 ? 'au passage de l’arrivée' : 'au km ' + km) + '.', false);
-    blob = null; $('preview').hidden = true; $('recTime').textContent = ''; $('note').value = '';
+    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'marathon' ? 'pendant le marathon, ' : 'pendant sa sortie, ') + (km === 42.2 ? 'au passage de l’arrivée' : 'au km ' + km) + '.', false);
+    blob = null; $('preview').hidden = true; $('recTime').textContent = '';
     $('recState').textContent = 'Touche le micro pour enregistrer';
-    buildKms(tab === 'marathon' ? 42 : 30);
+    buildKms();
   } catch (e) {
     showMsg('L’envoi a échoué (' + e.message + '). Réessaie dans un instant.', true);
   } finally {
     btn.disabled = false; btn.textContent = 'Envoyer le message';
   }
 });
+
+// ---------- Suivi en direct ----------
+let map, line, dot, lastRunId = null, lastCount = 0, allPts = [], runStartT = 0, pinnedRun = null;
+function initMap() {
+  if (map || !window.L) return;
+  map = L.map('map').setView([46.2044, 6.1432], 12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  line = L.polyline([], { color: '#f6c400', weight: 5 }).addTo(map);
+  dot = L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#d0202f', fillOpacity: 1 });
+}
+function resetLive() {
+  lastRunId = null; lastCount = 0; allPts = [];
+  if (line) line.setLatLngs([]);
+  if (dot && map) dot.remove();
+  $('goal').hidden = true; $('splitsBox').hidden = true; $('liveUpdated').textContent = '';
+}
+function renderGoal(run, dist, elapsed) {
+  const has = run.goal_km || run.goal_pace_s || run.goal_note;
+  $('goal').hidden = !has;
+  if (!has) return;
+  $('gNote').textContent = run.goal_note || '';
+  const rows = [];
+  if (run.goal_km) {
+    const pct = Math.min(100, (dist / 1000 / run.goal_km) * 100);
+    rows.push(`<div class="g"><span>Distance</span><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><b>${(dist / 1000).toFixed(2)} / ${Number(run.goal_km)} km</b></div>`);
+  }
+  if (run.goal_pace_s && dist > 200) {
+    const avg = elapsed / 1000 / (dist / 1000), diff = Math.round(avg - run.goal_pace_s);
+    const txt = diff === 0 ? 'pile' : (diff < 0 ? Math.abs(diff) + ' s plus vite' : diff + ' s plus lent');
+    rows.push(`<div class="g"><span>Allure</span><span>${fmtP(avg)} réel · objectif ${fmtP(run.goal_pace_s)}</span><b class="${diff <= 0 ? 'ahead' : 'behind'}">${txt}</b></div>`);
+  }
+  $('gRows').innerHTML = rows.join('');
+}
+function renderSplits() {
+  const out = [];
+  let prevT = null, prevD = 0, km = 1;
+  for (const p of allPts) {
+    const t = Date.parse(p.t), d = Number(p.distance_m);
+    if (prevT === null) { prevT = t; prevD = d; continue; }
+    while (d >= km * 1000) {
+      const frac = (km * 1000 - prevD) / Math.max(1, d - prevD);
+      out.push(prevT + frac * (t - prevT)); km++;
+    }
+    prevT = t; prevD = d;
+  }
+  let last = runStartT || (allPts.length ? Date.parse(allPts[0].t) : 0);
+  const secs = out.map((t) => { const v = (t - last) / 1000; last = t; return v; });
+  $('splitsBox').hidden = !secs.length;
+  const max = Math.max(...secs, 1);
+  $('splits').innerHTML = secs.map((v, i) => `<div class="sp"><span>km ${i + 1}</span><div class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div><b>${fmtP(v)}</b></div>`).join('');
+}
+async function refreshLive() {
+  if (!configured) return;
+  try {
+    let run;
+    if (pinnedRun) run = (await api('/rest/v1/runs?select=*&id=eq.' + encodeURIComponent(pinnedRun)))[0];
+    else run = (await api('/rest/v1/runs?select=*&status=eq.live&order=started_at.desc&limit=1'))[0];
+    $('tabDot').hidden = !(run && run.status === 'live' && !pinnedRun) && $('tabDot').hidden;
+    if (!pinnedRun) $('tabDot').hidden = !run;
+    $('backLive').hidden = !pinnedRun;
+    $('empty').hidden = !!run; $('runBox').hidden = !run;
+    if (!run) { $('liveH').textContent = 'En direct'; $('liveTitle').textContent = ''; $('liveBadge').hidden = true; resetLive(); return; }
+    const live = run.status === 'live';
+    runStartT = Date.parse(run.started_at);
+    $('liveH').textContent = live ? 'En direct' : (run.title || 'Sortie');
+    $('liveBadge').hidden = !live;
+    $('liveTitle').textContent = live ? (run.title || '') : new Date(run.started_at).toLocaleString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const end = live ? Date.now() : Date.parse(run.ended_at || run.last_at || run.started_at);
+    const elapsed = end - runStartT, dist = Number(run.distance_m) || 0;
+    $('sDist').textContent = (dist / 1000).toFixed(2);
+    $('sTime').textContent = fmtTime(elapsed);
+    $('sPace').textContent = paceOf(elapsed, dist);
+    if (live && run.last_at) {
+      const ago = Math.round((Date.now() - Date.parse(run.last_at)) / 1000);
+      $('liveUpdated').textContent = 'Dernière position reçue ' + (ago < 60 ? 'il y a ' + ago + ' s' : 'à ' + new Date(run.last_at).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })) + '.';
+    } else $('liveUpdated').textContent = '';
+    renderGoal(run, dist, elapsed);
+    initMap();
+    if (!map) return;
+    map.invalidateSize();
+    if (run.id !== lastRunId) { resetLive(); lastRunId = run.id; }
+    const pts = await api('/rest/v1/run_points?select=lat,lng,t,distance_m&run_id=eq.' + encodeURIComponent(run.id) + '&order=t.asc&offset=' + lastCount + '&limit=1000');
+    if (Array.isArray(pts) && pts.length) {
+      const first = lastCount === 0;
+      lastCount += pts.length; allPts = allPts.concat(pts); renderSplits();
+      pts.forEach((p) => line.addLatLng([p.lat, p.lng]));
+      const lp = pts[pts.length - 1];
+      dot.setLatLng([lp.lat, lp.lng]).addTo(map);
+      if (first) map.fitBounds(line.getBounds(), { padding: [30, 30], maxZoom: 16 });
+      else if (live) map.panTo([lp.lat, lp.lng]);
+    }
+  } catch (e) {
+    $('liveUpdated').textContent = 'Connexion impossible, nouvel essai dans 15 s.';
+  }
+}
+$('backLive').addEventListener('click', () => { pinnedRun = null; resetLive(); refreshLive(); });
+setInterval(() => { if (tab === 'direct' && !pinnedRun) refreshLive(); }, 15000);
+// Pastille rouge sur l'onglet Direct quand une course est en cours.
+async function checkLive() {
+  if (!configured) return;
+  try { const r = await api('/rest/v1/runs?select=id&status=eq.live&limit=1'); $('tabDot').hidden = !r.length; } catch (e) {}
+}
+checkLive(); setInterval(checkLive, 60000);
+
+// ---------- Historique ----------
+async function loadHistory() {
+  if (!configured) return;
+  try {
+    const runs = await api('/rest/v1/runs?select=id,title,status,started_at,ended_at,last_at,distance_m&order=started_at.desc&limit=200');
+    const done = runs.filter((r) => Number(r.distance_m) > 0);
+    const dur = (r) => Date.parse(r.ended_at || r.last_at || r.started_at) - Date.parse(r.started_at);
+    const totKm = done.reduce((n, r) => n + Number(r.distance_m), 0) / 1000;
+    const totMs = done.reduce((n, r) => n + dur(r), 0);
+    $('tRuns').textContent = done.length;
+    $('tKm').textContent = totKm.toFixed(1).replace('.', ',');
+    $('tTime').textContent = Math.floor(totMs / 3600000) + ' h ' + String(Math.round(totMs / 60000) % 60).padStart(2, '0');
+    $('runs').innerHTML = done.length ? done.map((r) => {
+      const d = new Date(r.started_at), ms = dur(r), m = Number(r.distance_m);
+      return `<button type="button" class="runrow" data-id="${esc(r.id)}">
+        <div class="date"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><span>${MONTHS[d.getMonth()]}</span></div>
+        <div><strong>${esc(r.title || 'Sortie')}${r.status === 'live' ? ' <span class="live">EN COURS</span>' : ''}</strong><span class="muted">${fmtTime(ms)} · ${paceOf(ms, m)} /km</span></div>
+        <div class="km">${(m / 1000).toFixed(2).replace('.', ',')}<small>km</small></div></button>`;
+    }).join('') : '<p class="muted">Aucune sortie enregistrée pour l’instant.</p>';
+  } catch (e) {
+    $('runs').innerHTML = '<p class="muted">Connexion impossible.</p>';
+  }
+}
+$('runs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-id]'); if (!b) return;
+  pinnedRun = b.dataset.id; resetLive();
+  location.hash = 'direct';
+});
+
+showTab();
 }
 </script>
 </body>

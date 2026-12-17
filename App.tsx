@@ -66,7 +66,7 @@ export default function App() {
         <StatusBar style="light" />
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Vers Genève</Text>
+            <Text style={styles.title}>Objectif Marathon</Text>
             <Text style={styles.subtitle}>Marathon · dimanche 9 mai 2027</Text>
           </View>
           <View style={styles.countdown}>

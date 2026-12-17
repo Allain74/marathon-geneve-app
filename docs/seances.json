@@ -1,0 +1,534 @@
+[
+{
+"date": "2026-12-16",
+"type": "Footing",
+"title": "Footing + 6 lignes droites",
+"km": 6.0,
+"paces": "5:45-6:10/km · Z2 130-150 · LD ≈4:00-4:15"
+},
+{
+"date": "2026-12-19",
+"type": "Footing",
+"title": "Footing",
+"km": 5.0,
+"paces": "5:45-6:10/km · Z2 130-150"
+},
+{
+"date": "2026-12-20",
+"type": "Sortie longue",
+"title": "Sortie longue",
+"km": 13.0,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2026-12-21",
+"type": "Footing",
+"title": "Footing 30-40' avant le départ",
+"km": 5.5,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2026-12-23",
+"type": "Footing",
+"title": "Footing 45' (Philippines)",
+"km": 7.0,
+"paces": "≈6:00-6:40/km · FC < 150"
+},
+{
+"date": "2026-12-26",
+"type": "Footing",
+"title": "Footing 45' (Philippines)",
+"km": 7.0,
+"paces": "≈6:00-6:40/km · FC < 150"
+},
+{
+"date": "2026-12-30",
+"type": "Footing",
+"title": "Footing 45' (Philippines)",
+"km": 7.0,
+"paces": "≈6:00-6:40/km · FC < 150"
+},
+{
+"date": "2027-01-05",
+"type": "Footing",
+"title": "Reprise + 6 lignes droites",
+"km": 4.0,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2027-01-07",
+"type": "Footing",
+"title": "Footing",
+"km": 4.0,
+"paces": "5:45-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-01-09",
+"type": "Footing",
+"title": "Footing 30-40'",
+"km": 5.5,
+"paces": "5:50-6:15/km · FC < 150"
+},
+{
+"date": "2027-01-10",
+"type": "Sortie longue",
+"title": "Sortie longue",
+"km": 12.0,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2027-01-11",
+"type": "Footing",
+"title": "Footing 30-40'",
+"km": 5.5,
+"paces": "5:50-6:15/km · FC < 150"
+},
+{
+"date": "2027-01-12",
+"type": "Côtes",
+"title": "8 × Côte de la Tour",
+"km": 7.0,
+"paces": "Montées 45-50 s · FC 170-178"
+},
+{
+"date": "2027-01-14",
+"type": "Footing",
+"title": "Footing + 6 lignes droites",
+"km": 7.0,
+"paces": "5:45-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-01-17",
+"type": "Sortie longue",
+"title": "Sortie longue",
+"km": 14.0,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2027-01-19",
+"type": "Tempo",
+"title": "3 × 2 km",
+"km": 8.0,
+"paces": "4:55-5:00/km · FC 160-170 · récup 2'"
+},
+{
+"date": "2027-01-21",
+"type": "Footing",
+"title": "Footing + 6 lignes droites",
+"km": 4.0,
+"paces": "5:45-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-01-23",
+"type": "Footing",
+"title": "Footing 30-40'",
+"km": 5.5,
+"paces": "5:50-6:15/km · FC < 150"
+},
+{
+"date": "2027-01-24",
+"type": "Sortie longue",
+"title": "Sortie longue",
+"km": 16.0,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2027-01-26",
+"type": "Footing",
+"title": "Footing + 6 lignes droites",
+"km": 5.0,
+"paces": "5:50-6:15/km · FC < 148"
+},
+{
+"date": "2027-01-28",
+"type": "Footing",
+"title": "Footing facile",
+"km": 6.0,
+"paces": "5:50-6:15/km · FC < 148"
+},
+{
+"date": "2027-01-30",
+"type": "Course",
+"title": "Trail blanc du Semnoz (11,5 km, 460 m D+)",
+"km": 11.5,
+"paces": "Effort fort mais contrôlé"
+},
+{
+"date": "2027-02-01",
+"type": "Footing",
+"title": "Footing + 6 lignes droites",
+"km": 7.0,
+"paces": "5:45-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-02-02",
+"type": "Tempo",
+"title": "4 × 2 km",
+"km": 10.0,
+"paces": "4:50-4:55/km · FC 163-172 · récup 2'"
+},
+{
+"date": "2027-02-04",
+"type": "Sortie longue",
+"title": "Sortie longue",
+"km": 18.0,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2027-02-09",
+"type": "VMA",
+"title": "6 × 400 m",
+"km": 7.5,
+"paces": "400 m à ~4:05/km · récup 1'30 trot"
+},
+{
+"date": "2027-02-11",
+"type": "Footing",
+"title": "Footing + 6 lignes droites",
+"km": 6.0,
+"paces": "5:45-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-02-13",
+"type": "Footing",
+"title": "Footing 30-40'",
+"km": 5.5,
+"paces": "5:50-6:15/km · FC < 150"
+},
+{
+"date": "2027-02-14",
+"type": "Sortie longue",
+"title": "Sortie longue",
+"km": 20.0,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2027-02-16",
+"type": "Accélérations",
+"title": "40' facile + 4 × 400 m",
+"km": 8.0,
+"paces": "40' Z2 · 4 × 400 m fluide"
+},
+{
+"date": "2027-02-18",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 6.4,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-02-20",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 8.0,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-02-21",
+"type": "Sortie longue",
+"title": "Sortie longue",
+"km": 16.0,
+"paces": "Z2 135-150 + 4 × 15 s"
+},
+{
+"date": "2027-02-23",
+"type": "Accélérations",
+"title": "50' facile + 6 × 400 m",
+"km": 10.4,
+"paces": "50' Z2 · 6 × 400 m fluide"
+},
+{
+"date": "2027-02-25",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 8.0,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-02-27",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 9.6,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-02-28",
+"type": "Sortie longue",
+"title": "Sortie longue",
+"km": 18.0,
+"paces": "Z2 135-150 + 4 × 15 s"
+},
+{
+"date": "2027-03-02",
+"type": "Accélérations",
+"title": "60' facile + 6 × 600 m",
+"km": 13.2,
+"paces": "60' Z2 · 6 × 600 m fluide"
+},
+{
+"date": "2027-03-04",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 9.6,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-03-06",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 11.2,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-03-07",
+"type": "Sortie longue",
+"title": "Sortie longue",
+"km": 20.0,
+"paces": "Z2 135-150 + 4 × 15 s"
+},
+{
+"date": "2027-03-09",
+"type": "Accélérations",
+"title": "40' facile + 4 × 400 m",
+"km": 8.0,
+"paces": "40' Z2 · 4 × 400 m fluide"
+},
+{
+"date": "2027-03-11",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 6.4,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-03-13",
+"type": "Footing",
+"title": "Footing très facile",
+"km": 6.4,
+"paces": "6:00-6:15/km · FC < 145"
+},
+{
+"date": "2027-03-14",
+"type": "Sortie longue",
+"title": "Sortie longue facile",
+"km": 16.0,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2027-03-16",
+"type": "Accélérations",
+"title": "40' facile + 4 × 400 m",
+"km": 8.0,
+"paces": "40' Z2 · 4 × 400 m fluide"
+},
+{
+"date": "2027-03-18",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 8.0,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-03-20",
+"type": "Footing",
+"title": "20-30' facile + 3 accélérations",
+"km": 4.5,
+"paces": "6:00-6:15/km · FC < 145"
+},
+{
+"date": "2027-03-21",
+"type": "Course",
+"title": "10 km d'Aix-les-Bains à fond",
+"km": 15.0,
+"paces": "km 1-2 à ~4:40 puis 4:35 · 2 derniers km à fond"
+},
+{
+"date": "2027-03-23",
+"type": "Seuil",
+"title": "4 × 2 km au seuil",
+"km": 10.0,
+"paces": "4:45-4:50/km · FC 166-175 · récup 2'"
+},
+{
+"date": "2027-03-25",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 9.6,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-03-27",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 8.0,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-03-28",
+"type": "Sortie longue",
+"title": "22 km : 15 facile + 5 AM + 2 seuil",
+"km": 22.0,
+"paces": "15 km Z2 · 5 km allure marathon · 2 km seuil"
+},
+{
+"date": "2027-03-30",
+"type": "Fractionné",
+"title": "Pyramide 20'-15'-10'-5'",
+"km": 12.4,
+"paces": "au seuil puis un peu plus vite"
+},
+{
+"date": "2027-04-01",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 11.2,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-04-03",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 6.4,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-04-04",
+"type": "Sortie longue",
+"title": "28 km : 20 facile + 5 AM + 3 seuil",
+"km": 28.0,
+"paces": "20 km Z2 · 5 km allure marathon · 3 km seuil"
+},
+{
+"date": "2027-04-06",
+"type": "Fractionné",
+"title": "2 × 1600 m + 2 × 1200 m",
+"km": 7.6,
+"paces": "1600 à 4:30-4:35 · 1200 à 4:25-4:30"
+},
+{
+"date": "2027-04-08",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 8.0,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-04-10",
+"type": "Footing",
+"title": "Footing très facile",
+"km": 6.4,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2027-04-11",
+"type": "Sortie longue",
+"title": "Sortie longue 33 km",
+"km": 33.0,
+"paces": "km 0-20 Z2 6:00 · km 20-30 allure marathon 5:40-5:45"
+},
+{
+"date": "2027-04-13",
+"type": "Récup",
+"title": "Footing de récup",
+"km": 8.0,
+"paces": "6:00-6:20/km · FC < 145"
+},
+{
+"date": "2027-04-15",
+"type": "Progression",
+"title": "15 km : 3 facile + 10 AM + 2 seuil",
+"km": 15.0,
+"paces": "3 km Z2 · 10 km allure marathon · 2 km seuil"
+},
+{
+"date": "2027-04-17",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 6.4,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-04-18",
+"type": "Sortie longue",
+"title": "20 km : 10 facile + 8 AM + 2 facile",
+"km": 20.0,
+"paces": "8 km allure marathon (5:35-5:40)"
+},
+{
+"date": "2027-04-20",
+"type": "Allure semi",
+"title": "5 × 1 km",
+"km": 8.0,
+"paces": "4:50-4:55/km · récup 1'30"
+},
+{
+"date": "2027-04-22",
+"type": "Footing",
+"title": "Footing + 3 × 20 s",
+"km": 6.0,
+"paces": "5:50-6:10/km · FC < 148"
+},
+{
+"date": "2027-04-24",
+"type": "Course",
+"title": "Semi d'Annecy",
+"km": 21.1,
+"paces": "≈5:00-5:10/km · FC ≤ 170"
+},
+{
+"date": "2027-04-27",
+"type": "Récup",
+"title": "Footing très facile + 4 × 15 s",
+"km": 6.4,
+"paces": "6:10-6:30/km · FC < 140"
+},
+{
+"date": "2027-04-29",
+"type": "Allure marathon",
+"title": "13 km dont 8 à allure marathon",
+"km": 13.0,
+"paces": "FC 150-160"
+},
+{
+"date": "2027-05-01",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 6.4,
+"paces": "5:50-6:10/km · Z2 130-150"
+},
+{
+"date": "2027-05-02",
+"type": "Sortie longue",
+"title": "18 km : 6 facile + 12 AM",
+"km": 18.0,
+"paces": "6 km Z2 · 12 km allure marathon"
+},
+{
+"date": "2027-05-04",
+"type": "Allure marathon",
+"title": "1 h : 10' facile + 50' AM",
+"km": 10.9,
+"paces": "10' Z2 · 50' allure marathon"
+},
+{
+"date": "2027-05-06",
+"type": "Footing",
+"title": "Footing + 4 × 15 s",
+"km": 6.4,
+"paces": "40' Z2 · 4 × 15 s"
+},
+{
+"date": "2027-05-07",
+"type": "Footing",
+"title": "30' facile + 4 × 200 m",
+"km": 5.6,
+"paces": "30' Z2 · 4 × 200 m vite"
+},
+{
+"date": "2027-05-09",
+"type": "Course",
+"title": "Marathon de Genève",
+"km": 42.2,
+"paces": "5:35-5:45/km · départ 9h"
+}
+]
