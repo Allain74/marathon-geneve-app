@@ -8,51 +8,83 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#141012;--card:#211a1d;--ink:#f6f1ec;--muted:#b9aca6;--red:#d0202f;--yellow:#f6c400;--line:#3a2e32}
+:root{--bg:#141012;--card:#211a1d;--card2:#2c2327;--ink:#f6f1ec;--muted:#b9aca6;--red:#d0202f;--yellow:#f6c400;--line:#3a2e32;--ok:#6fdc9c;--bad:#ff8a80}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-header{background:linear-gradient(90deg,var(--yellow) 0 50%,var(--red) 50%);color:#141012;padding:28px 16px 22px}
-header div,main{max-width:860px;margin:0 auto}
-h1{font-size:clamp(32px,7vw,52px);line-height:1.05;margin:0;font-weight:800}
-header p{margin:6px 0 0;font-weight:600}
-main{padding:20px 16px 60px;display:grid;gap:20px}
-section{background:var(--card);border-radius:18px;padding:20px}
-h2{margin:0 0 4px;font-size:24px;line-height:1.2}
-.muted{color:var(--muted);font-size:14px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
-.stats b{display:block;font-size:clamp(24px,6vw,36px);font-variant-numeric:tabular-nums;line-height:1.1}
-.stats span{color:var(--muted);font-size:13px}
-#map{height:340px;border-radius:12px;background:#2a2125}
-.live{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;margin-left:6px;vertical-align:middle}
-label{display:block;font-weight:600;margin:14px 0 6px}
-input,select,textarea{width:100%;font:16px Archivo,system-ui,sans-serif;background:#2c2327;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px}
-button{font:700 17px Archivo,system-ui,sans-serif;border:0;border-radius:12px;padding:14px 18px;min-height:48px;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
-.primary{background:var(--red);color:#fff;width:100%;margin-top:18px}
-.rec{background:var(--yellow);color:#141012}
-.rec.on{background:var(--red);color:#fff}
-.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-audio{width:100%;margin-top:10px}
-.msg{margin-top:12px;padding:12px;border-radius:10px;background:#2c2327}
-.msg.ok{background:#1f3a2b}.msg.err{background:#4a1f24}
-[hidden]{display:none!important}
-.tabs{display:flex;max-width:860px;margin:0 auto;padding:16px 16px 0;gap:8px}
-.tabs a{flex:1;text-align:center;padding:12px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;min-height:44px}
+header{position:relative;background:linear-gradient(115deg,var(--yellow) 0 52%,var(--red) 52%);color:#141012;padding:36px 16px 56px}
+.hwrap,main,.tabs,footer{max-width:860px;margin:0 auto}
+.hwrap{display:flex;gap:20px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.eyebrow{margin:0 0 8px;font-weight:700;font-size:14px}
+h1{font-size:clamp(36px,8vw,56px);line-height:1.02;margin:0;font-weight:800;letter-spacing:-.02em;max-width:11ch}
+.lead{margin:12px 0 0;font-size:17px;font-weight:500;max-width:34ch}
+.cd{background:#141012;color:var(--ink);border-radius:20px;padding:14px 18px;text-align:center;min-width:120px}
+.cd b{display:block;font-size:44px;line-height:1;color:var(--yellow);font-variant-numeric:tabular-nums}
+.cd span{font-size:13px;color:var(--muted)}
+.route{position:absolute;left:0;right:0;bottom:8px;width:100%;height:40px;opacity:.55}
+.tabs{display:flex;gap:6px;padding:6px;margin:-26px auto 0;position:sticky;top:8px;z-index:500;background:var(--card);border-radius:16px;box-shadow:0 8px 24px #0008;width:calc(100% - 32px)}
+.tabs a{flex:1;text-align:center;padding:12px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:700;min-height:44px}
 .tabs a[aria-selected=true]{background:var(--yellow);color:#141012}
-h3{font-size:18px;margin:18px 0 8px}
+main{padding:20px 16px 40px;display:grid;gap:18px}
+section{background:var(--card);border-radius:22px;padding:22px}
+h2{margin:0 0 4px;font-size:26px;line-height:1.15;letter-spacing:-.01em}
+h3{font-size:17px;margin:20px 0 8px}
+.muted{color:var(--muted);font-size:14px}
+.live{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:3px 10px 3px 22px;font-size:12px;font-weight:800;margin-left:8px;vertical-align:middle;position:relative}
+.live::before{content:"";position:absolute;left:9px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+.empty{display:grid;gap:4px;background:var(--card2);border-radius:16px;padding:18px;margin-top:12px}
+.empty span{color:var(--muted);font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stats div{background:var(--card2);border-radius:16px;padding:12px}
+.stats b{display:block;font-size:clamp(24px,7vw,40px);font-variant-numeric:tabular-nums;line-height:1.05}
+.stats div:first-child b{color:var(--yellow)}
+.stats span{color:var(--muted);font-size:13px}
+#map{height:340px;border-radius:16px;background:var(--card2);margin-top:16px}
 .g{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}
-.bar{height:12px;background:#3a2e32;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow)}
-.g b{font-variant-numeric:tabular-nums}.ahead{color:#6fdc9c}.behind{color:#ff8a80}
-.sp{display:grid;grid-template-columns:4em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:4px 0;font-variant-numeric:tabular-nums}
+.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--yellow);border-radius:99px}
+.g b{font-variant-numeric:tabular-nums}.ahead{color:var(--ok)}.behind{color:var(--bad)}
+.sp{display:grid;grid-template-columns:4em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:5px 0;font-variant-numeric:tabular-nums}
 .sp .bar i{background:var(--red)}
-#map{margin-top:16px}
-fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;margin-bottom:6px}
-.opt{display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;min-height:44px;background:#2c2327;border-radius:10px;padding:0 12px}.opt input{width:auto;accent-color:var(--yellow)}
+#send{border-top:6px solid var(--red)}
+label{display:block;font-weight:700;margin:18px 0 8px}
+.chosen{color:var(--yellow);margin-left:6px}
+input,textarea{width:100%;font:16px Archivo,system-ui,sans-serif;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px}
+.kms{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:228px;overflow-y:auto;padding:2px}
+.kms button{min-height:44px;padding:0;border-radius:10px;background:var(--card2);color:var(--ink);font:700 15px Archivo,system-ui,sans-serif;border:1px solid var(--line)}
+.kms button.fin{grid-column:span 2}
+.kms button[aria-checked=true]{background:var(--yellow);color:#141012;border-color:var(--yellow)}
+button{font:700 17px Archivo,system-ui,sans-serif;border:0;border-radius:14px;padding:14px 18px;min-height:48px;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.recbox{display:flex;gap:16px;align-items:center;background:var(--card2);border-radius:18px;padding:14px}
+.recbox b{display:block}
+.rec{width:72px;height:72px;border-radius:50%;padding:0;background:var(--red);flex:none;position:relative}
+.rec i{position:absolute;inset:0;margin:auto;width:24px;height:24px;border-radius:50%;background:#fff;transition:all .2s}
+.rec.on i{border-radius:5px;width:22px;height:22px}
+.rec.on{box-shadow:0 0 0 0 #d0202faa;animation:pulse 1.4s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 16px #d0202f00}}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-size:15px;margin-top:10px}
+.primary{background:var(--yellow);color:#141012;width:100%;margin-top:22px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+audio{width:100%;margin-top:12px}
+.msg{margin-top:12px;padding:14px;border-radius:12px;background:var(--card2)}
+.msg.ok{background:#1f3a2b}.msg.err{background:#4a1f24}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><div><h1>Vers Genève</h1><p>Marathon de Genève · dimanche 9 mai 2027</p></div></header>
+<header>
+  <div class="hwrap">
+    <div>
+      <p class="eyebrow">Marathon de Genève · 9 mai 2027</p>
+      <h1>Allain vers Genève</h1>
+      <p class="lead">Suis ses entraînements en direct et glisse-lui un message vocal : il l'entendra dans ses écouteurs, au kilomètre que tu choisis.</p>
+    </div>
+    <div class="cd"><b id="cdBig">–</b><span>jours avant le départ</span></div>
+  </div>
+  <svg class="route" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48 C60 10 110 58 170 30 S290 4 340 26 S390 40 400 20" fill="none" stroke="#141012" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/></svg>
+</header>
 <nav class="tabs" role="tablist">
   <a href="#entrainement" id="tabTrain" role="tab">Entraînement</a>
   <a href="#marathon" id="tabRace" role="tab">Marathon</a>
@@ -65,7 +97,8 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;margin-bottom
   <section id="live">
     <h2>Suivi <span id="liveBadge" class="live" hidden>EN DIRECT</span></h2>
     <p id="liveTitle" class="muted">Chargement…</p>
-    <div class="stats">
+    <div id="empty" class="empty" hidden><b>Pas de course en ce moment</b><span>Dès qu'il appuie sur Démarrer, sa position, sa distance et son allure apparaissent ici, mises à jour toutes les 20 secondes.</span></div>
+    <div class="stats" id="statsBox">
       <div><b id="sDist">–</b><span>km</span></div>
       <div><b id="sTime">–</b><span>temps</span></div>
       <div><b id="sPace">–</b><span>allure /km</span></div>
@@ -89,13 +122,16 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;margin-bottom
     <form id="form">
       <label for="author">Ton prénom</label>
       <input id="author" maxlength="60" required autocomplete="given-name">
-      <label for="km">Au kilomètre</label>
-      <select id="km" required></select>
+      <label id="kmLabel">Au kilomètre <span id="kmChosen" class="chosen"></span></label>
+      <input type="hidden" id="km">
+      <div class="kms" id="kms" role="radiogroup" aria-labelledby="kmLabel"></div>
       <label>Ton message (90 secondes max)</label>
+      <div class="recbox">
+        <button type="button" id="recBtn" class="rec" aria-label="Enregistrer"><i></i></button>
+        <div><b id="recState">Touche le micro pour enregistrer</b><span id="recTime" class="muted"></span></div>
+      </div>
       <div class="row">
-        <button type="button" id="recBtn" class="rec">● Enregistrer</button>
-        <span id="recTime" class="muted"></span>
-        <button type="button" id="fileBtn" class="ghost">Ou choisir un fichier</button>
+        <button type="button" id="fileBtn" class="ghost">Ou choisir un fichier audio</button>
         <input type="file" id="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,.m4a,.mp3,.wav,.aac" hidden>
       </div>
       <audio id="preview" controls hidden></audio>
@@ -106,6 +142,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:600;margin-bottom
     </form>
   </section>
 </main>
+<footer>Fait pour Allain, du premier footing à la ligne d'arrivée du quai Wilson.</footer>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -161,6 +198,8 @@ function showTab() {
     : 'Il sera joué pendant sa sortie en cours (tout de suite s’il a déjà passé ce km) ou la prochaine.';
   const days = Math.ceil((new Date(2027, 4, 9, 9) - new Date()) / 86400000);
   $('countdown').hidden = tab !== 'marathon';
+  $('cdBig').textContent = days > 0 ? days : '0';
+  buildKms(tab === 'marathon' ? 42 : 30);
   $('cdTitle').textContent = days > 0 ? 'J-' + days + ' avant le marathon' : 'C’est le jour J !';
   $('live').hidden = false;
   resetLive();
@@ -174,7 +213,8 @@ async function refreshLive() {
     const runs = await fetch(base + '/rest/v1/runs?select=*&' + filter + encodeURIComponent(RACE_TITLE) + '&order=started_at.desc&limit=1', { headers: hdr() }).then((r) => r.json());
     const run = runs[0];
     $('live').hidden = !run && tab === 'marathon';
-    if (!run) { $('liveTitle').textContent = 'Aucune sortie pour l’instant.'; resetLive(); return; }
+    $('empty').hidden = !!run; $('statsBox').hidden = !run; $('map').hidden = !run;
+    if (!run) { $('liveTitle').textContent = ''; resetLive(); return; }
     const live = run.status === 'live';
     runStartT = Date.parse(run.started_at);
     $('liveBadge').hidden = !live;
@@ -192,6 +232,7 @@ async function refreshLive() {
     renderGoal(run, dist, elapsed);
     initMap();
     if (!map) return;
+    map.invalidateSize();
     if (run.id !== lastRunId) { lastRunId = run.id; lastCount = 0; allPts = []; line.setLatLngs([]); }
     const pts = await fetch(base + '/rest/v1/run_points?select=lat,lng,t,distance_m&run_id=eq.' + encodeURIComponent(run.id) + '&order=t.asc&offset=' + lastCount + '&limit=1000', { headers: hdr() }).then((r) => r.json());
     if (Array.isArray(pts) && pts.length) {
@@ -255,9 +296,18 @@ setInterval(refreshLive, 15000);
 
 // ---------- Message vocal ----------
 const kmSel = $('km');
-kmSel.innerHTML = '<option value="" disabled selected>Choisir…</option>' +
-  Array.from({ length: 42 }, (_, i) => i + 1).map((k) => `<option value="${k}">km ${k}</option>`).join('') +
-  '<option value="42.2">Arrivée (42,2 km)</option>';
+function buildKms(max) {
+  const list = Array.from({ length: max }, (_, i) => i + 1);
+  $('kms').innerHTML = list.map((k) => `<button type="button" role="radio" aria-checked="false" data-km="${k}">${k}</button>`).join('') +
+    (max === 42 ? '<button type="button" role="radio" aria-checked="false" data-km="42.2" class="fin">Arrivée</button>' : '');
+  kmSel.value = ''; $('kmChosen').textContent = '';
+}
+$('kms').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-km]'); if (!b) return;
+  $('kms').querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', x === b));
+  kmSel.value = b.dataset.km;
+  $('kmChosen').textContent = b.dataset.km === '42.2' ? '· arrivée' : '· km ' + b.dataset.km;
+});
 
 let blob = null, ext = 'wav', mime = 'audio/wav';
 let rec = null;
@@ -314,8 +364,7 @@ async function startRec() {
       if (s >= MAX_SEC) stopRec();
     }, 250);
     rec = { stream, ctx, src, proc, chunks, timer };
-    $('recBtn').textContent = '■ Arrêter';
-    $('recBtn').classList.add('on');
+    $('recBtn').classList.add('on'); $('recState').textContent = 'Enregistrement… touche pour arrêter';
   } catch (e) {
     showMsg('Micro inaccessible. Autorise le micro pour ce site, ou choisis un fichier audio.', true);
   }
@@ -327,8 +376,7 @@ function stopRec() {
   r.proc.disconnect(); r.src.disconnect();
   r.stream.getTracks().forEach((t) => t.stop());
   const rate = r.ctx.sampleRate; r.ctx.close();
-  $('recBtn').textContent = '● Recommencer';
-  $('recBtn').classList.remove('on');
+  $('recBtn').classList.remove('on'); $('recState').textContent = 'Écoute-le ci-dessous, ou touche pour recommencer';
   ext = 'wav'; mime = 'audio/wav';
   setPreview(encodeWav(r.chunks, rate));
 }
@@ -375,7 +423,8 @@ $('form').addEventListener('submit', async (ev) => {
     if (!ins.ok) throw new Error('message : ' + ins.status);
     showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'marathon' ? 'pendant le marathon, ' : 'pendant sa sortie (tout de suite s’il court et a dépassé ce km), ') + (km === 42.2 ? 'au passage de l’arrivée' : 'au km ' + km) + '.', false);
     blob = null; $('preview').hidden = true; $('recTime').textContent = ''; $('note').value = '';
-    $('recBtn').textContent = '● Enregistrer';
+    $('recState').textContent = 'Touche le micro pour enregistrer';
+    buildKms(tab === 'marathon' ? 42 : 30);
   } catch (e) {
     showMsg('L’envoi a échoué (' + e.message + '). Réessaie dans un instant.', true);
   } finally {
