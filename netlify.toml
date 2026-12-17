@@ -1,0 +1,4 @@
+# Netlify : publie la page des proches (dossier docs), sans étape de compilation.
+[build]
+  publish = "docs"
+  command = ""
