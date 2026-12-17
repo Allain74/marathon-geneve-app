@@ -10,6 +10,7 @@ export type VoiceMessage = {
   audio_path: string;
   note: string | null;
   target: 'marathon' | 'training' | null;
+  race_date?: string | null; // AAAA-MM-JJ : jour de la course visée
 };
 
 function baseUrl(c: Config): string {
