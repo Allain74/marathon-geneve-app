@@ -41,6 +41,9 @@ input{width:100%;font:16px Archivo,system-ui,sans-serif;background:var(--card2);
 button{font:700 17px Archivo,system-ui,sans-serif;border:0;border-radius:14px;padding:14px 18px;min-height:48px;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button.nowBtn{grid-column:1/-1;border-color:var(--red)}
+.seg button.nowBtn[aria-checked="true"]{background:var(--red);color:#fff}
+.seg button.nowBtn[aria-checked="true"] small{color:#fff}
 .seg button{background:var(--card2);color:var(--ink);border:1px solid var(--line);text-align:left;padding:12px 14px;font-size:16px;line-height:1.25}
 .seg button small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:3px}
 .seg button[aria-checked=true]{background:var(--yellow);color:#141012;border-color:var(--yellow)}
@@ -169,6 +172,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
         <input id="author" maxlength="60" required autocomplete="given-name">
         <span class="lbl" id="forLabel">Pour quelle course ?</span>
         <div class="seg" role="radiogroup" aria-labelledby="forLabel">
+          <button type="button" role="radio" data-target="live" aria-checked="false" class="nowBtn" hidden>● Maintenant, pendant qu'il court<small id="liveNowTxt"></small></button>
           <button type="button" role="radio" data-target="marathon" aria-checked="false">Sa prochaine course<small id="nextRaceTxt">Marathon de Genève · dimanche 9 mai</small></button>
           <button type="button" role="radio" data-target="training" aria-checked="true">Son prochain entraînement<small id="nextSessTxt">ou celui en cours</small></button>
         </div>
@@ -382,18 +386,41 @@ let target = 'training';
 // Prochaine course du calendrier (type « Course »), le marathon par défaut.
 const MARATHON = { date: '2027-05-09', title: 'Marathon de Genève', km: 42.2 };
 function nextRace() { return upcoming().find((s) => s.type === 'Course') || MARATHON; }
-function buildKms() {
+// Course en cours (mise à jour par checkLive) : messages possibles à partir du km actuel + 2.
+let liveRun = null;
+const isRaceRun = (r) => r && (r.title === 'Marathon de Genève' || upcoming().some((s) => s.type === 'Course' && s.date === ymd(new Date())));
+function liveFirstKm() { return Math.floor((Number(liveRun.distance_m) || 0) / 1000) + 2; }
+function buildKms(keep) {
   const n = upcoming()[0];
   let max, first = 1;
-  if (target === 'marathon') {
+  if (target === 'live' && liveRun) {
+    first = liveFirstKm();
+    const today = upcoming().find((s) => s.date === ymd(new Date()) && s.type !== 'Renfo');
+    const plan = Number(liveRun.goal_km) || (today && today.km) || 0;
+    max = Math.min(43, Math.max(Math.ceil(plan), first + 8));
+  } else if (target === 'marathon') {
     const r = nextRace();
     max = Math.floor(r.km);
     // Premier tiers bloqué : pas de message pendant la mise en route.
     first = Math.floor(r.km / 3) + 1;
   } else max = Math.max(5, Math.min(42, Math.ceil(n && n.type !== 'Renfo' && n.km ? n.km : 25)));
   $('kms').innerHTML = Array.from({ length: max }, (_, i) => i + 1).map((k) => `<button type="button" role="radio" aria-checked="false" data-km="${k}"${k < first ? ' disabled' : ''}>${k}</button>`).join('');
-  $('kmNote').hidden = first === 1; $('kmFirst').textContent = first;
-  kmSel.value = ''; $('kmChosen').textContent = '';
+  $('kmNote').hidden = first === 1 || target === 'live'; $('kmFirst').textContent = first;
+  // Garde le km choisi s'il est encore possible (mise à jour pendant la course).
+  const prev = keep ? $('kms').dataset.sel : '';
+  if (prev && Number(prev) >= first && Number(prev) <= max) {
+    const b = $('kms').querySelector(`[data-km="${prev}"]`); if (b) b.setAttribute('aria-checked', 'true');
+  } else { kmSel.value = ''; $('kmChosen').textContent = ''; }
+}
+function setLive(r) {
+  const was = !!liveRun;
+  liveRun = r;
+  const btn = document.querySelector('.seg [data-target="live"]');
+  btn.hidden = !r;
+  if (r) {
+    $('liveNowTxt').textContent = 'Il est au km ' + ((Number(r.distance_m) || 0) / 1000).toFixed(1).replace('.', ',') + ' : ton message sera joué dès le km ' + liveFirstKm() + ' ou plus loin.';
+    if (!was) btn.click(); else if (target === 'live') buildKms(true);
+  } else if (was && target === 'live') document.querySelector('.seg [data-target="training"]').click();
 }
 document.querySelector('.seg').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-target]'); if (!b) return;
@@ -404,7 +431,7 @@ document.querySelector('.seg').addEventListener('click', (e) => {
 $('kms').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-km]'); if (!b || b.disabled) return;
   $('kms').querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', x === b));
-  kmSel.value = b.dataset.km;
+  kmSel.value = b.dataset.km; $('kms').dataset.sel = b.dataset.km;
   $('kmChosen').textContent = '· km ' + b.dataset.km;
 });
 buildKms();
@@ -487,6 +514,10 @@ $('form').addEventListener('submit', async (ev) => {
   if (!blob) { showMsg('Enregistre ton message avec le micro.', true); return; }
   const author = $('author').value.trim(), km = Number(kmSel.value), note = '';
   if (!author || !kmSel.value) { showMsg('Indique ton prénom et le kilomètre.', true); return; }
+  if (target === 'live' && (!liveRun || km < liveFirstKm())) { showMsg(liveRun ? 'Il a avancé ! Choisis un km à partir du ' + liveFirstKm() + '.' : 'Sa course est terminée.', true); buildKms(true); return; }
+  const today = ymd(new Date());
+  const sendTarget = target === 'live' ? (isRaceRun(liveRun) ? 'marathon' : 'training') : target;
+  const raceDate = target === 'live' ? today : nextRace().date;
   const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Envoi…';
   try {
     const path = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.' + ext;
@@ -495,10 +526,10 @@ $('form').addEventListener('submit', async (ev) => {
     const ins = await fetch(base + '/rest/v1/messages', {
       method: 'POST',
       headers: hdr({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-      body: JSON.stringify({ author, km, target, audio_path: path, note: note || null, ...(target === 'marathon' ? { race_date: nextRace().date } : {}) }),
+      body: JSON.stringify({ author, km, target: sendTarget, audio_path: path, note: note || null, ...(sendTarget === 'marathon' ? { race_date: raceDate } : {}) }),
     });
     if (!ins.ok) throw new Error('message : ' + ins.status);
-    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'marathon' ? 'pendant « ' + nextRace().title + ' », ' : 'pendant son prochain entraînement, ') + 'au km ' + km + '.', false);
+    showMsg('Merci ' + author + ' ! Ton message sera joué ' + (target === 'live' ? 'pendant sa course en cours, ' : target === 'marathon' ? 'pendant « ' + nextRace().title + ' », ' : 'pendant son prochain entraînement, ') + 'au km ' + km + '.', false);
     blob = null; $('preview').hidden = true; $('recTime').textContent = '';
     $('recState').textContent = 'Touche le micro pour enregistrer';
     buildKms();
@@ -692,11 +723,12 @@ setInterval(() => { if (tab === 'direct' && !pinnedRun) refreshLive(); }, 15000)
 async function checkLive() {
   if (!configured) return;
   try {
-    const r = await api('/rest/v1/runs?select=id,last_at&status=eq.live&limit=1');
+    const r = await api('/rest/v1/runs?select=id,last_at,title,distance_m,goal_km&status=eq.live&order=started_at.desc&limit=1');
     // Bandeau seulement si la position date de moins de 15 min (course oubliée ouverte = pas de bandeau).
     const on = r.length > 0 && (!r[0].last_at || Date.now() - Date.parse(r[0].last_at) < 15 * 60000);
     $('tabDot').hidden = !r.length;
     $('liveBanner').hidden = !on;
+    setLive(on ? r[0] : null);
   } catch (e) {}
 }
 checkLive(); setInterval(checkLive, 30000);
