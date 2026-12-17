@@ -18,6 +18,14 @@
 <meta property="og:image:alt" content="Objectif Marathon pour Allain : messages vocaux et suivi en direct">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#141012">
+<!-- Écran d'accueil : la page s'ouvre comme une appli -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Objectif 42">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -184,6 +192,11 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:0 16px 40px}
 .liveBanner b{font-size:clamp(17px,4.8vw,22px);font-weight:900}
 .liveBanner span:last-child{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .liveBanner .pulse{width:14px;height:14px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+.a2hs{display:flex;gap:12px;align-items:center;max-width:860px;margin:22px auto 18px;width:calc(100% - 32px);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px 14px}
+.a2hs img{width:44px;height:44px;border-radius:11px;flex:none}
+.a2hs p{margin:0;flex:1;font-size:14px;line-height:1.35;color:var(--muted)}.a2hs p b{color:var(--ink)}
+.a2hs button{flex:none;min-height:44px;border:0;border-radius:12px;font:700 15px Archivo,system-ui,sans-serif;padding:0 14px;cursor:pointer}
+.a2hs .go{background:var(--yellow);color:#141012}.a2hs .x{background:transparent;color:var(--muted);padding:0 8px;font-size:20px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* En-tête réduit une fois qu'on a défilé */
 .mini{position:fixed;top:0;left:0;right:0;z-index:600;height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;background:linear-gradient(115deg,var(--yellow) 0 76%,var(--red) 76%);color:#141012;box-shadow:0 4px 14px #0008;transform:translateY(-110%);transition:transform .2s}
@@ -355,6 +368,12 @@ body.runlive .tabs{top:calc(var(--bh,0px) + 8px)}
     </section>
   </div>
 </main>
+<div class="a2hs" id="a2hs" hidden>
+  <img src="apple-touch-icon.png" alt="">
+  <p id="a2hsTxt"><b>Garde la page sur ton téléphone.</b> Elle s'ouvrira comme une appli, avec son icône.</p>
+  <button type="button" class="go" id="a2hsGo" hidden>Ajouter</button>
+  <button type="button" class="x" id="a2hsX" aria-label="Fermer">×</button>
+</div>
 <footer>Fait pour Allain, du premier footing à la ligne d'arrivée.</footer>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1088,6 +1107,27 @@ $('runs').addEventListener('click', async (e) => {
 });
 
 showTab();
+}
+
+// Proposition « écran d'accueil » : téléphones seulement, pas si déjà installée ni refusée.
+{
+  const $ = (id) => document.getElementById(id);
+  const box = $('a2hs'), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const mobile = ios || /android/i.test(navigator.userAgent);
+  let prompt = null;
+  const show = () => { if (!standalone && mobile && !localStorage.getItem('om.a2hs')) box.hidden = false; };
+  if (ios) $('a2hsTxt').innerHTML = "<b>Garde la page sur ton iPhone.</b> Touche <b>Partager</b> puis <b>« Sur l'écran d'accueil »</b> : elle s'ouvrira comme une appli.";
+  else $('a2hsTxt').innerHTML = "<b>Garde la page sur ton téléphone.</b> Menu <b>⋮</b> puis <b>« Ajouter à l'écran d'accueil »</b> : elle s'ouvrira comme une appli.";
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); prompt = e;
+    $('a2hsTxt').innerHTML = "<b>Garde la page sur ton téléphone.</b> Elle s'ouvrira comme une appli, avec son icône.";
+    $('a2hsGo').hidden = false; show();
+  });
+  $('a2hsGo').addEventListener('click', async () => { if (!prompt) return; prompt.prompt(); const r = await prompt.userChoice; prompt = null; if (r.outcome === 'accepted') { box.hidden = true; localStorage.setItem('om.a2hs', '1'); } });
+  $('a2hsX').addEventListener('click', () => { box.hidden = true; localStorage.setItem('om.a2hs', '1'); });
+  addEventListener('appinstalled', () => { box.hidden = true; localStorage.setItem('om.a2hs', '1'); });
+  show();
 }
 </script>
 </body>
